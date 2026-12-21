@@ -231,7 +231,7 @@ td:last-child,th:last-child{text-align:right}
 <footer class="data-credit">
   <strong>Baseball data credit:</strong> The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at 20 Sunset Rd., Newark, DE 19711.
   <span>Pitch type, speed, movement, spin, and location are modeled for gameplay; they are not Statcast measurements.</span>
-  <span>Football daily-drive charting attribution: FTN Data via <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a>. Classic football situations use nflverse play-by-play (CC BY 4.0); routes and coverage are reconstructed.</span>
+  <span>Football daily-drive charting attribution: FTN Data via <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a>. Classic football drive situations and results use nflverse play-by-play (CC BY 4.0); routes and coverage are reconstructed.</span>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="./baseball-scenario.js"></script>
@@ -582,10 +582,11 @@ function loadPlay(play){
   t=0;qbPos={x:0,z:-5};ball=null;outcome=null;throwInfo=null;chosen=null;ballMesh.visible=false;
   mode='aerial';routeG.visible=true;placeUI(false);$('vign').style.boxShadow='none';
   bug();
-  prompt(`${run.library?`${DRIVE.title} · `:run.daily?`Snap ${run.idx+1} of ${run.plays.length} · `:'Practice · '}The play call · <b>Space</b> to break the huddle`);
+  const snapLabel=run.driveMode?(play.featured?`Featured moment · ${DRIVE.title}`:`Classic drive · Snap ${run.idx<run.plays.length?`${run.idx+1} of ${run.plays.length}`:`extra ${run.driveExtra+1}`}`):run.library?`${DRIVE.title} · `:run.daily?`Snap ${run.idx+1} of ${run.plays.length} · `:'Practice · ';
+  prompt(`${snapLabel} · The play call · <b>Space</b> to break the huddle`);
   placeAll();
 }
-function bug(){const p=P;const dn=['','1st','2nd','3rd','4th'][p.down];const tg=p.togo>=p.yl?'Goal':p.togo;const spot=p.yl>50?`${DRIVE.offenseCode} ${100-p.yl}`:p.yl===50?'50':`${DRIVE.defenseCode} ${p.yl}`;const awayScore=p.practice?'':` ${DRIVE.awayScore}`;const homeScore=p.practice?'':` ${DRIVE.homeScore}`;$('bug').innerHTML=`<span class="chi">${DRIVE.awayCode}${awayScore}</span><span class="gb">${DRIVE.homeCode}${homeScore}</span><span class="tm">${p.practice?'PRACTICE':`Q${p.quarter||4} ${p.clock}`}</span><span class="dd">${dn} &amp; ${tg}</span><span>Ball on ${spot}</span>`}
+function bug(){const p=P;const dn=['','1st','2nd','3rd','4th'][p.down];const tg=p.togo>=p.yl?'Goal':p.togo;const spot=p.yl>50?`${DRIVE.offenseCode} ${100-p.yl}`:p.yl===50?'50':`${DRIVE.defenseCode} ${p.yl}`;const awayScore=p.practice?'':` ${run.driveMode?run.awayScore:DRIVE.awayScore}`;const homeScore=p.practice?'':` ${run.driveMode?run.homeScore:DRIVE.homeScore}`;$('bug').innerHTML=`<span class="chi">${DRIVE.awayCode}${awayScore}</span><span class="gb">${DRIVE.homeCode}${homeScore}</span><span class="tm">${p.practice?'PRACTICE':`Q${p.quarter||4} ${p.clock}`}</span><span class="dd">${dn} &amp; ${tg}</span><span>Ball on ${spot}</span>`}
 function prompt(h){$('prompt').innerHTML=h}
 function toLine(){if(mode!=='aerial')return;mode='pre';routeG.visible=false;prompt('Read the D · <b>Space</b> to snap · <b>1–5</b> to throw');}
 function snap(){if(mode==='aerial')return toLine();if(mode!=='pre')return;mode='live';t=0;prompt('');}
@@ -743,20 +744,22 @@ function showSnapResult(){
   const p=P;const bar=(lab,v,m)=>`<div class="row"><span>${lab}</span><span class="bar"><i style="width:${100*v/m}%"></i></span><b>${v}/${m}</b></div>`;
   const bestTxt=s.best?`Most open at your release: <b>${esc(s.best.r.name)}</b>${s.mine&&s.best.r!==s.mine.r?'':' ✔'}`:'';
   const last=(run.daily||run.library)&&run.idx>=run.plays.length-1;
-  const stepLabel=run.daily?`Snap ${run.idx+1} of ${run.plays.length}`:run.library?`Classic moment · ${esc(DRIVE.title)}`:'Practice snap';
+  const stepLabel=run.driveMode?`Classic drive · ${run.idx<run.plays.length?`Snap ${run.idx+1} of ${run.plays.length}`:`Extra snap ${run.driveExtra+1}`}${p.featured?' · FEATURED PLAY':''}`:run.daily?`Snap ${run.idx+1} of ${run.plays.length}`:run.library?`Classic moment · ${esc(DRIVE.title)}`:'Practice snap';
+  const nextLabel=run.driveMode?(outcome.td||outcome.kind==='int'?'See drive result':'Continue drive ▶'):run.daily||run.library?(last?'See result':'Next snap ▶'):'Next look ▶';
+  const historyLabel=p.featured?'Featured historical play':'Historical play at this point';
   $('panelCard').innerHTML=`<p class="mute">${stepLabel}</p><h2>${s.emoji} ${esc(s.line)}</h2>
    <div class="rows">${bar('Read',s.read,40)}${bar('Release',s.rel,25)}${bar('Ball',s.ballS,20)}${bar('Result',s.res,15)}</div>
    <p class="mute">${s.relT?`Released at ${s.relT.toFixed(1)}s${s.hurried?' under pressure (hurried throw lands short)':''}. `:''}${bestTxt}</p>
-   <div class="tape"><b>Defensive picture:</b> ${esc(DRIVE.defenseCode)} in ${COVNAME[p.cov]||p.cov}${run.library?' (reconstructed)':''}, ${p.rush} rushers${p.press?', and they got pressure':''}.${p.historicalResult?`<br><b>Historical play:</b> ${esc(p.historicalResult)}`:p.caleb?`<br><b>Original result:</b> ${esc(p.caleb)}`:''}</div>
-   <div class="btns"><button class="btn hot" id="nextB">${run.daily||run.library?(last?'See result':'Next snap ▶'):'Next look ▶'} <small>[Enter]</small></button>${run.daily?'':'<button class="btn alt" id="quitB">Done</button>'}</div>`;
+   <div class="tape"><b>Defensive picture:</b> ${esc(DRIVE.defenseCode)} in ${COVNAME[p.cov]||p.cov}${run.library?' (reconstructed)':''}, ${p.rush} rushers${p.press?', and they got pressure':''}.${p.historicalResult?`<br><b>${historyLabel}:</b> ${esc(p.historicalResult)}`:p.caleb?`<br><b>Original result:</b> ${esc(p.caleb)}`:''}</div>
+   <div class="btns"><button class="btn hot" id="nextB">${nextLabel} <small>[Enter]</small></button>${run.daily?'':'<button class="btn alt" id="quitB">Done</button>'}</div>`;
   $('panel').style.display='flex';
   $('nextB').onclick=next;const q=$('quitB');if(q)q.onclick=()=>{$('panel').style.display='none';showStart()};
 }
-function next(){$('panel').style.display='none';if(run.daily||run.library){run.idx++;if(run.idx>=run.plays.length){driveSummary();return}loadPlay(run.plays[run.idx])}else{loadPlay(practicePlay())}}
+function next(){$('panel').style.display='none';if(run.driveMode){if(advanceLibraryDrive()){driveSummary();return}if(!loadLibraryDriveSnap()&&run.driveFinished)driveSummary()}else if(run.daily||run.library){run.idx++;if(run.idx>=run.plays.length){driveSummary();return}loadPlay(run.plays[run.idx])}else{loadPlay(practicePlay())}}
 function grade(s,max=800){const p=s/max;return p>=0.85?'A+':p>=0.775?'A':p>=0.7?'A-':p>=0.625?'B+':p>=0.55?'B':p>=0.475?'C+':p>=0.4?'C':p>=0.3?'D':'F'}
 async function driveSummary(){
   const rs=run.results;const total=rs.reduce((a,b)=>a+b.total,0);const comp=rs.reduce((a,b)=>a+b.comp,0),att=rs.reduce((a,b)=>a+b.att,0),yds=rs.reduce((a,b)=>a+(b.comp?b.yds:0),0),td=rs.reduce((a,b)=>a+b.td,0),ints=rs.filter(r=>r.emoji==='🚫').length;
-  const max=run.plays.length*100;const em=rs.map(r=>r.emoji).join('');const g=grade(total,max);
+  const max=(run.driveMode?rs.length:run.plays.length)*100;const em=rs.map(r=>r.emoji).join('');const g=grade(total,max);
   const line=`${comp}/${att}, ${yds} yds, ${td} TD${ints?`, ${ints} INT`:''}`;
   const rec={s:total,line,em,g,diff,max};if(run.daily&&!run.practiceReplay){store.set('qb:'+TODAY,rec);bumpStreak();await saveScore('qb',{s:total,line:`${g} · ${line}`})}
   const pct=run.daily&&!run.practiceReplay?await percentileText('qb',total):'';
@@ -764,10 +767,12 @@ async function driveSummary(){
 }
 function renderSummary(rec,pct){
   const ranked=run.daily&&!run.practiceReplay;const max=rec.max||800;const label=run.library?DRIVE.title:run.daily?`${run.practiceReplay?'Unranked replay':'Today’s drive'}`:'Practice drive';const share=`POV · Be the QB · ${run.daily?prettyDay:DRIVE.title}\n${DRIVE.title}\n${rec.em}\n${rec.s}/${max} (${rec.g}) · ${rec.line}\n${pct?pct+'\n':''}${DIFFS[rec.diff]} difficulty`;
+  const driveRecap=run.driveMode?`<div class="tape"><b>Drive goal:</b> ${esc(DRIVE.drive.goal)}<br><b>Your drive:</b> ${esc(run.driveOutcomeText)}<br><b>Compared with history:</b> ${esc(run.driveComparison)}</div>`:'';
   $('panelCard').innerHTML=`<p class="mute">${esc(label)} · ${DIFFS[rec.diff]}</p><div class="big">${rec.s}<small style="font-size:28px">/${max}</small> ${rec.g}</div>
    <p style="font-size:30px;letter-spacing:4px;margin:8px 0">${rec.em}</p>
    <p><b>Your result:</b> ${esc(rec.line)}</p>
-   ${run.library?`<p class="mute">Historical setup from nflverse play-by-play. The game situation and result are real; player routes and defensive coverage are reconstructed. Your choices decide what happens this time.</p>`:''}
+   ${driveRecap}
+   ${run.library?`<p class="mute">Historical drive situations and results come from nflverse play-by-play. Run plays are reimagined as pass decisions; routes and coverage are reconstructed. Kicks and conversions are not playable and are handled automatically.</p>`:''}
    ${pct?`<p><b>${esc(pct)}</b></p>`:''}
    <div class="share" id="shareTxt">${esc(share)}</div>
    ${ranked?postBlock():''}
@@ -783,6 +788,90 @@ function practicePlay(){
   const rush=cov==='COVER_0'?(r()<0.5?5:6):(r()<0.2?5:4);const yl=10+((r()*60)|0);const down=1+((r()*3)|0);const togo=Math.min(yl,[10,7,4,2,12][(r()*5)|0]);
   const off=base.off.map(o=>Object.assign({},o,{r:o.r==='BLOCK'&&rush>=6?'BLOCK':o.r}));
   return{clock:'',down,togo,yl,cov,rush,press:r()<0.25,def:base.def,win:(r()*rush)|0,off,practice:true,caleb:null};
+}
+
+const LIBRARY_ROUTE_SETS=[
+  ['GO','CURL','SLANT','CORNER','CHECK'],
+  ['POST','QUICK OUT','SEAM','IN/DIG','TEXAS/ANGLE'],
+  ['SLANT','GO','CURL','QUICK OUT','CHECK'],
+  ['CORNER','IN/DIG','POST','GO','TEXAS/ANGLE']
+];
+const LIBRARY_COVERAGES=['COVER_3','COVER_2','COVER_1','COVER_6'];
+function clockSeconds(clock){const parts=String(clock).split(':').map(Number);if(parts.length!==2||parts.some(n=>!Number.isFinite(n)))throw new Error(`Invalid football clock: ${clock}`);return parts[0]*60+parts[1]}
+function formatClock(seconds){const safe=Math.max(0,Math.floor(seconds));return `${Math.floor(safe/60)}:${String(safe%60).padStart(2,'0')}`}
+function finishLibraryDrive(result){
+  if(run.driveFinished)return;
+  const drive=DRIVE.drive;
+  run.driveFinished=true;run.driveOutcome=result;
+  const addPoints=points=>{
+    if(DRIVE.offenseCode===DRIVE.homeCode)run.homeScore+=points;
+    else if(DRIVE.offenseCode===DRIVE.awayCode)run.awayScore+=points;
+    else throw new Error(`Drive offense ${DRIVE.offenseCode} is not listed as home or away.`);
+  };
+  if(result==='touchdown'){
+    const conversion=drive.postTouchdownPoints||0;
+    addPoints(6+conversion);
+    run.driveOutcomeText=`Touchdown (+6)${conversion?` plus ${conversion} conversion point${conversion===1?'':'s'}`:''}. ${drive.conversionNote}`;
+    run.driveComparison=drive.finishType==='touchdown'
+      ?`Matched the real drive by scoring a touchdown. ${drive.conversionNote}`
+      :`Better than history: you scored a touchdown instead of the real drive ending with ${drive.historicalOutcome.toLowerCase()}.`;
+  }else if(result==='fieldGoal'){
+    addPoints(3);
+    run.driveOutcomeText='Field goal (+3), automatically simulated from the drive result.';
+    run.driveComparison=drive.finishType==='fieldGoal'
+      ?'Matched the real field goal and tied the game.'
+      :'The drive produced points, but the historical goal was a touchdown.';
+  }else{
+    const labels={interception:'An interception ended the drive.',downs:'Turnover on downs.',clock:'Time expired before the drive reached its goal.',stalled:'The drive stalled before reaching its goal.'};
+    run.driveOutcomeText=labels[result]||'The drive ended without scoring.';
+    run.driveComparison=drive.finishType==='interception'&&result==='interception'
+      ?'The real drive also ended with an interception; this attempt did not improve on it.'
+      :`The real drive ended with ${drive.historicalOutcome.toLowerCase()}. This attempt did not match that result.`;
+  }
+  bug();
+}
+function loadLibraryDriveSnap(){
+  const drive=DRIVE.drive,base=DRIVE.plays[0],historical=run.idx<drive.snaps.length?drive.snaps[run.idx]:null;
+  if(historical)run.driveState.clockSec=Math.min(run.driveState.clockSec,clockSeconds(historical.clock));
+  if(run.driveState.clockSec<=0){finishLibraryDrive(drive.finishType==='fieldGoal'&&run.driveState.yl<=40?'fieldGoal':'clock');return false}
+  const featured=Boolean(historical&&historical.featured);
+  const routeSet=LIBRARY_ROUTE_SETS[run.idx%LIBRARY_ROUTE_SETS.length];
+  const rush=featured?base.rush:[3,4,4,5][run.idx%4];
+  const off=base.off.map((r,i)=>Object.assign({},r,{r:featured?r.r:(routeSet[i]||'CHECK')}));
+  const state=run.driveState;
+  const play=Object.assign({},base,historical||{},{
+    quarter:drive.start.quarter,
+    clock:formatClock(state.clockSec),
+    down:state.down,
+    togo:Math.max(1,Math.min(state.togo,state.yl)),
+    yl:state.yl,
+    off,
+    cov:featured?base.cov:LIBRARY_COVERAGES[run.idx%LIBRARY_COVERAGES.length],
+    rush,
+    press:featured?base.press:run.idx%3===2,
+    win:run.idx%Math.max(1,rush),
+    historicalResult:historical?historical.result:null,
+    featured
+  });
+  loadPlay(play);return true;
+}
+function advanceLibraryDrive(){
+  const drive=DRIVE.drive,state=run.driveState,o=outcome;
+  if(o.kind==='int'){finishLibraryDrive('interception');return true}
+  if(o.kind==='catch'&&o.td){finishLibraryDrive('touchdown');return true}
+  const gained=o.kind==='catch'?o.yds:o.kind==='sack'?o.yds:0;
+  const elapsed=o.kind==='catch'?(o.oob?6:14):o.kind==='sack'?8:4;
+  state.clockSec=Math.max(0,state.clockSec-elapsed);
+  state.yl=clamp(state.yl-gained,1,100);
+  if(gained>=state.togo){state.down=1;state.togo=Math.min(10,state.yl)}
+  else{state.down++;state.togo=Math.min(state.yl,Math.max(1,state.togo-gained))}
+  if(state.down>4){finishLibraryDrive(drive.finishType==='fieldGoal'&&state.yl<=40?'fieldGoal':'downs');return true}
+  if(run.idx<run.plays.length){run.idx++;return false}
+  run.idx++;run.driveExtra++;
+  if(drive.finishType==='fieldGoal'&&state.yl<=40){finishLibraryDrive('fieldGoal');return true}
+  if(state.clockSec<=0){finishLibraryDrive('clock');return true}
+  if(run.driveExtra>=6){finishLibraryDrive('stalled');return true}
+  return false;
 }
 
 /* ---- camera + placement ---- */
@@ -828,12 +917,18 @@ function showStart(){
 }
 function showLibrary(){
   mode='pre';$('panel').style.display='none';
-  $('startCard').innerHTML=`<p class="eyebrow">Classic football moments</p><h2>Step into a legendary play</h2><p class="mute">Choose a historical situation. Your decisions decide the result; these unranked scenarios do not post to leaderboards.</p><div class="library-list">${FEATURED_DRIVES.map(d=>`<button class="library-item" data-classic-id="${esc(d.id)}"><strong>${esc(d.title)}</strong><span>${esc(d.blurb)}</span></button>`).join('')}</div><div class="btns"><button class="btn alt" id="libraryBack">Back to today's game</button></div>`;
+  $('startCard').innerHTML=`<p class="eyebrow">Classic football drives</p><h2>Play through a legendary drive</h2><p class="mute">Play each snap and try to match or beat the real result. The famous play is marked. To keep this a quarterback challenge, historical runs are reimagined as pass decisions; kicks and conversions are automatic. These unranked scenarios do not post to leaderboards.</p><div class="library-list">${FEATURED_DRIVES.map(d=>`<button class="library-item" data-classic-id="${esc(d.id)}"><strong>${esc(d.title)}</strong><span>${esc(d.blurb)} ${d.drive?`Goal: ${esc(d.drive.goal)}`:''}</span></button>`).join('')}</div><div class="btns"><button class="btn alt" id="libraryBack">Back to today's game</button></div>`;
   $('start').style.display='flex';
   $('libraryBack').onclick=showStart;
   $('startCard').querySelector('.library-list').onclick=e=>{const b=e.target.closest('[data-classic-id]');if(!b)return;const selected=FEATURED_DRIVES.find(d=>d.id===b.dataset.classicId);if(!selected)throw new Error('The selected football library scenario is unavailable.');startLibrary(selected)};
 }
-function startLibrary(selected){DRIVE=selected;OFF=DRIVE.players||DEFAULT_OFF;DRIVE.plays.forEach((p,i)=>p.n=i);$('start').style.display='none';run={daily:false,library:true,idx:0,results:[],plays:DRIVE.plays};loadPlay(run.plays[0])}
+function startLibrary(selected){
+  if(!selected.drive||!Array.isArray(selected.drive.snaps)||!selected.drive.snaps.length)throw new Error('The selected classic football drive has no playable historical snaps.');
+  DRIVE=selected;OFF=DRIVE.players||DEFAULT_OFF;
+  run={daily:false,library:true,driveMode:true,driveFinished:false,driveExtra:0,idx:0,results:[],plays:DRIVE.drive.snaps,driveState:Object.assign({},DRIVE.drive.start),homeScore:DRIVE.homeScore,awayScore:DRIVE.awayScore};
+  run.driveState.clockSec=clockSeconds(run.driveState.clock);
+  $('start').style.display='none';loadLibraryDriveSnap();
+}
 function startDaily(replay){DRIVE=DAILY_DRIVE;OFF=DEFAULT_OFF;$('start').style.display='none';run={daily:true,idx:0,results:[],plays:DRIVE.plays,practiceReplay:replay};loadPlay(run.plays[0])}
 function startPractice(){$('start').style.display='none';run={daily:false,idx:0,results:[],plays:[]};loadPlay(practicePlay())}
 M.practice=()=>{if(!scene)M.enter();$('panel').style.display='none';startPractice()};
