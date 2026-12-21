@@ -850,8 +850,10 @@ function showSnapResult(){
   const p=P;const bar=(lab,v,m)=>`<div class="row"><span>${lab}</span><span class="bar"><i style="width:${100*v/m}%"></i></span><b>${v}/${m}</b></div>`;
   const bestTxt=s.best?`Most open at your release: <b>${esc(s.best.r.name)}</b>${s.mine&&s.best.r!==s.mine.r?'':' ✔'}`:'';
   const last=(run.daily||run.library)&&run.idx>=run.plays.length-1;
+  const touchdownWin=Boolean(outcome.td&&(run.daily||run.library||run.driveMode));
+  if(touchdownWin)run.won=true;
   const stepLabel=run.driveMode?`Classic drive · ${run.idx<run.plays.length?`Snap ${run.idx+1} of ${run.plays.length}`:`Extra snap ${run.driveExtra+1}`}${p.featured?' · FEATURED PLAY':''}`:run.daily?`Snap ${run.idx+1} of ${run.plays.length}`:run.library?`Classic moment · ${esc(DRIVE.title)}`:'Practice snap';
-  const nextLabel=run.driveMode?(outcome.td||outcome.kind==='int'?'See drive result':'Continue drive ▶'):run.daily||run.library?(last?'See result':'Next snap ▶'):'Next look ▶';
+  const nextLabel=touchdownWin?'Touchdown · Finish as winner ▶':run.driveMode?(outcome.kind==='int'?'See drive result':'Continue drive ▶'):run.daily||run.library?(last?'See result':'Next snap ▶'):'Next look ▶';
   const historyLabel=p.featured?'Featured historical play':'Historical play at this point';
   $('panelCard').innerHTML=`<p class="mute">${stepLabel}</p><h2>${s.emoji} ${esc(s.line)}</h2>
    <div class="rows">${bar('Read',s.read,40)}${bar('Release',s.rel,25)}${bar('Ball',s.ballS,20)}${bar('Result',s.res,15)}</div>
@@ -861,11 +863,11 @@ function showSnapResult(){
   $('panel').style.display='flex';
   $('nextB').onclick=next;const q=$('quitB');if(q)q.onclick=()=>{$('panel').style.display='none';showStart()};
 }
-function next(){$('panel').style.display='none';if(run.driveMode){if(advanceLibraryDrive()){driveSummary();return}if(!loadLibraryDriveSnap()&&run.driveFinished)driveSummary()}else if(run.daily||run.library){run.idx++;if(run.idx>=run.plays.length){driveSummary();return}loadPlay(run.plays[run.idx])}else{loadPlay(practicePlay())}}
+function next(){$('panel').style.display='none';if(run.driveMode){if(advanceLibraryDrive()){driveSummary();return}if(!loadLibraryDriveSnap()&&run.driveFinished)driveSummary()}else if(run.won){driveSummary()}else if(run.daily||run.library){run.idx++;if(run.idx>=run.plays.length){driveSummary();return}loadPlay(run.plays[run.idx])}else{loadPlay(practicePlay())}}
 function grade(s,max=800){const p=s/max;return p>=0.85?'A+':p>=0.775?'A':p>=0.7?'A-':p>=0.625?'B+':p>=0.55?'B':p>=0.475?'C+':p>=0.4?'C':p>=0.3?'D':'F'}
 async function driveSummary(){
   const rs=run.results;const total=rs.reduce((a,b)=>a+b.total,0);const comp=rs.reduce((a,b)=>a+b.comp,0),att=rs.reduce((a,b)=>a+b.att,0),yds=rs.reduce((a,b)=>a+(b.comp?b.yds:0),0),td=rs.reduce((a,b)=>a+b.td,0),ints=rs.filter(r=>r.emoji==='🚫').length;
-  const max=(run.driveMode?rs.length:run.plays.length)*100;const em=rs.map(r=>r.emoji).join('');const g=grade(total,max);
+  const max=(run.driveMode||run.won?rs.length:run.plays.length)*100;const em=rs.map(r=>r.emoji).join('');const g=grade(total,max);
   const line=`${comp}/${att}, ${yds} yds, ${td} TD${ints?`, ${ints} INT`:''}`;
   const rec={s:total,line,em,g,diff,max};if(run.daily&&!run.practiceReplay){store.set('qb:'+TODAY,rec);bumpStreak();await saveScore('qb',{s:total,line:`${g} · ${line}`})}
   const pct=run.daily&&!run.practiceReplay?await percentileText('qb',total):'';
@@ -873,9 +875,11 @@ async function driveSummary(){
 }
 function renderSummary(rec,pct){
   const ranked=run.daily&&!run.practiceReplay;const max=rec.max||800;const label=run.library?DRIVE.title:run.daily?`${run.practiceReplay?'Unranked replay':'Today’s drive'}`:'Practice drive';const share=`POV · Be the QB · ${run.daily?prettyDay:DRIVE.title}\n${DRIVE.title}\n${rec.em}\n${rec.s}/${max} (${rec.g}) · ${rec.line}\n${pct?pct+'\n':''}${DIFFS[rec.diff]} difficulty`;
+  const winBanner=run.won?'<p><b>🏆 TOUCHDOWN — YOU WIN!</b></p>':'';
   const driveRecap=run.driveMode?`<div class="tape"><b>Drive goal:</b> ${esc(DRIVE.drive.goal)}<br><b>Your drive:</b> ${esc(run.driveOutcomeText)}<br><b>Compared with history:</b> ${esc(run.driveComparison)}</div>`:'';
   $('panelCard').innerHTML=`<p class="mute">${esc(label)} · ${DIFFS[rec.diff]}</p><div class="big">${rec.s}<small style="font-size:28px">/${max}</small> ${rec.g}</div>
    <p style="font-size:30px;letter-spacing:4px;margin:8px 0">${rec.em}</p>
+   ${winBanner}
    <p><b>Your result:</b> ${esc(rec.line)}</p>
    ${driveRecap}
    ${run.library?`<p class="mute">Historical drive situations and results come from nflverse play-by-play. Run plays are reimagined as pass decisions; routes and coverage are reconstructed. Kicks and conversions are not playable and are handled automatically.</p>`:''}
