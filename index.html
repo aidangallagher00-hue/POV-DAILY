@@ -169,8 +169,15 @@ main{max-width:1320px;margin:0 auto;padding:16px}
 #count{right:14px;top:14px;min-width:210px;font:700 15px/1.5 "Barlow Condensed",sans-serif;color:#fff;background:rgba(12,16,22,.86);border-radius:8px;padding:7px 12px;text-align:right;display:none}
 #count .weather-hud{color:#ffd27a}
 #pitcherTag{left:14px;top:14px;font:700 17px "Barlow Condensed",sans-serif;color:#fff;background:rgba(12,16,22,.86);border-radius:8px;padding:6px 12px;display:none}
-#readout{left:50%;top:18%;transform:translateX(-50%);color:#fff;font:800 44px/1.05 "Barlow Condensed",sans-serif;text-shadow:0 3px 10px #000;text-align:center;display:none}
-#readout small{display:block;font:700 22px "Barlow Condensed",sans-serif}
+#readout{left:50%;top:12px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));display:none}
+.bat-stat-sheet{background:rgba(12,16,22,.93);border:1px solid rgba(255,255,255,.32);border-radius:12px;padding:12px 16px;color:#fff;text-align:left;box-shadow:0 5px 18px rgba(0,0,0,.4)}
+.bat-stat-title{font:800 24px/1.1 "Barlow Condensed",sans-serif}
+.bat-stat-subtitle{margin-top:3px;color:#d4d9dd;font:600 14px/1.3 "Barlow",sans-serif}
+.bat-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px;margin-top:10px}
+.bat-stat-grid div{display:flex;justify-content:space-between;gap:8px;font:600 13px/1.25 "Barlow",sans-serif}
+.bat-stat-grid span{color:#bdc5cc}
+.bat-stat-grid b{text-align:right}
+@media(max-width:600px){.bat-stat-sheet{padding:10px 12px}.bat-stat-grid{gap:4px 10px}.bat-stat-grid div{font-size:12px}}
 .below{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
 @media(max-width:980px){.home-games{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:820px){header{gap:10px}.tabs{order:3;width:100%;margin-left:0;overflow-x:auto;padding-bottom:2px}.tab{flex:1;white-space:nowrap}.home-section-head,.section-heading{align-items:flex-start;flex-direction:column}.section-heading>p{margin-top:-8px}}
@@ -1158,6 +1165,7 @@ function wireWeatherToggle(){const toggle=$('batWeatherToggle');if(toggle)toggle
 function newAB(isDaily,selectedScenario=null){
   SCENARIO=isDaily?DAILY_SCENARIO:selectedScenario||pickRandom(BASEBALL_PRACTICE_POOL);
   daily=isDaily;
+  $('readout').style.display='none';
   weather=selectWeather();
   $('stage').classList.toggle('baseball-rain',weather.active&&weather.rain);
   const seed=isDaily?'inning:'+TODAY:'practice:'+Math.random();
@@ -1189,7 +1197,7 @@ function countUI(){
   const bases=inningState.bases.map((runner,i)=>`<span style="color:${runner?'#ff8b38':'#aab2aa'}">${i+1}B ${runner?'◆':'◇'}</span>`).join(' &nbsp; ');
   $('count').innerHTML=`<div>${SCENARIO.awayCode} ${away} · ${SCENARIO.homeCode} ${home}</div><div>${SCENARIO.half.toUpperCase()} ${SCENARIO.inning} · ${inningState.outs} OUT</div><div>B ${'●'.repeat(bb)}${'○'.repeat(3-bb)} &nbsp; S ${'●'.repeat(ss)}${'○'.repeat(2-ss)}</div><div>${bases}</div><div class="weather-hud">${esc(weather.label)}</div>`;
 }
-function ready(){st='ready';phT=0;ballM.visible=false;if(landingMarker)landingMarker.visible=false;$('readout').style.display='none';prompt(`${inningState.plateAppearances?'Now batting: <b>'+esc(ab.batter.name)+'</b>. ':'Dig in. '}<b>Space</b> or click when you're set`);resetPitcherPose();}
+function ready(){st='ready';phT=0;ballM.visible=false;if(landingMarker)landingMarker.visible=false;prompt(`${inningState.plateAppearances?'Now batting: <b>'+esc(ab.batter.name)+'</b>. ':'Dig in. '}<b>Space</b> or click when you're set`);resetPitcherPose();}
 function choosePitch(){
   const sample=SCENARIO.pitches[(R()*SCENARIO.pitches.length)|0];
   const P={t:sample.type,v:sample.speed,hb:sample.hb,ivb:sample.ivb};
@@ -1203,7 +1211,7 @@ function posAt(p,tt){return{x:p.x0+p.vx*tt+0.5*p.ax*tt*tt,y:p.y0+p.vy*tt+0.5*p.a
 function resetPitcherPose(){const p=pitcher;p.legL.rotation.x=0;p.legR.rotation.x=0;p.armL.rotation.x=0;p.armR.rotation.x=0;p.armR.rotation.z=0;p.g.position.z=59}
 function windupPose(u){const p=pitcher;const throwArm=SCENARIO.pitcher.hand==='R'?p.armR:p.armL;const kick=SCENARIO.pitcher.hand==='R'?p.legL:p.legR;
   if(u<0.45){kick.rotation.x=-1.4*Math.sin(u/0.45*Math.PI/2);throwArm.rotation.x=0.8*u/0.45}else if(u<0.85){const k=(u-0.45)/0.4;kick.rotation.x=-1.4*(1-k);throwArm.rotation.x=0.8+2.2*k;p.g.position.z=59-2.5*k}else{const k=(u-0.85)/0.15;throwArm.rotation.x=3-4.2*k;p.g.position.z=56.5}}
-function startPitch(){if(st!=='ready')return;st='windup';phT=0;ballM.quaternion.identity();prompt('');pitch=choosePitch()}
+function startPitch(){if(st!=='ready')return;$('readout').style.display='none';st='windup';phT=0;ballM.quaternion.identity();prompt('');pitch=choosePitch()}
 function zoneDraw(aim,ballPt){
   const s=zoneSvg;let h=`<rect x="-2" y="0" width="4" height="5.2" fill="#122018"/>`;
   const Y=v=>5-v;h+=`<rect x="${-HALF}" y="${Y(SZT)}" width="${2*HALF}" height="${SZT-SZB}" fill="none" stroke="#fff" stroke-width="0.04"/>`;
@@ -1291,6 +1299,7 @@ function step(dt){
 function inZone(p){return Math.abs(p.x)<=HALF+BR&&p.y>=SZB-BR&&p.y<=SZT+BR}
 function resolve(fin){
   const strike=inZone(fin);let ev=null,txt='',kind='';ballM.position.set(fin.x,fin.y,PZ);ballM.visible=true;crossMark.visible=true;crossMark.position.set(fin.x,fin.y,-0.02);
+  ab.lastPitch={type:pitch.type,mph:pitch.mph,x:fin.x,y:fin.y};ab.lastContact=null;
   
   if(!swing||!swing.type){
     if(strike){ab.strikes++;txt='Called strike';kind='cs'}else{ab.balls++;txt='Ball';kind='ball'}
@@ -1302,27 +1311,42 @@ function resolve(fin){
   const q=contactQuality*(weather.active&&weather.rain?0.9:1);
   const EV=Math.round(pw?70+42*q:68+32*q);let LA=Math.round((pw?26:12)-dy*70);
   const spray=dx*80*(hand==='R'?1:-1)+(weather.active?weather.windX*(LA>=8?0.45:0.12):0);
+  const contact={EV,LA,spray:Math.round(spray),dist:null};ab.lastContact=contact;
   if(Math.abs(spray)>45){if(ab.strikes<2)ab.strikes++;return afterCall('Foul ball','foul',`${EV} mph off the bat`)}
   const rawDist=Math.max(30,EV*EV*Math.sin(2*clamp(LA,1,60)*Math.PI/180)/22.8);
   const dist=Math.round(Math.max(30,rawDist*(weather.active&&weather.rain?0.96:1)+(weather.active?weather.windZ*(LA>=8?1.8:0.35):0)));
+  contact.dist=dist;
   let res;
   if(LA<8)res=EV>=100&&LA>-12?'Single':'Groundout';
   else if(LA<24)res=EV>=92?(EV>=102&&Math.abs(spray)>22?'Double':'Single'):(q>0.55?'Single':'Lineout');
   else if(LA<45)res=dist>=395&&Math.abs(spray)<44?'HOME RUN':dist>=352?'Double':'Flyout';
   else res='Popout';
-  ab.res={res,EV,LA,dist};ab.done=true;
+  ab.res={res,...contact};ab.done=true;
   fly={spray:spray*Math.PI/180,dist:LA<8?Math.min(dist,140):dist,la:LA,hmax:LA<8?1:Math.max(8,dist*Math.tan(LA*Math.PI/180)/4),T:clamp(dist/120,1.2,4)};
   st='fly';flyT=0;
-  showReadout(res,`${EV} mph · ${LA}° · ${LA<8?'on the ground':LA>=45?'popped up':dist+' ft'}`);
+  showReadout(res,`${ab.batter.name} · ${pitch.mph} mph ${pitch.type}`,contactReadoutStats(contact));
 }
 function afterCall(txt,kind,sub){
-  showReadout(txt,`${pitch.mph} mph ${pitch.type}${sub?' · '+sub:''}`);
+  const stats=ab.lastContact?contactReadoutStats(ab.lastContact):pitchReadoutStats(ab.lastPitch);
+  showReadout(txt,`${pitch.mph} mph ${pitch.type}${sub?' · '+sub:''}`,stats);
   if(ab.strikes>=3){ab.done=true;ab.res={res:kind==='cs'?'Strikeout looking':'Strikeout swinging'}}
   else if(ab.balls>=4){ab.done=true;ab.res={res:'Walk'}}
   countUI();st='after';phT=0;ballM.visible=true;
 }
-function showReadout(a,b){$('readout').innerHTML=`${esc(a)}<small>${esc(b)}</small>`;$('readout').style.display='block'}
-function afterPitch(){swing=null;aimRing.visible=false;crossMark.visible=false;batPivot.rotation.set(0.35,0,hand==='R'?0.55:-0.55);$('zone').style.display='none';$('readout').style.display='none';if(ab.done){finishPlateAppearance();return}ready()}
+function pitchReadoutStats(info){
+  const horizontal=info.x===0?'Center':`${Math.abs(Math.round(info.x*12))} in ${info.x<0?'left':'right'}`;
+  return[['Ballpark',SCENARIO.venue],['Pitcher',SCENARIO.pitcher.name],['Pitch',`${info.type} · ${info.mph} mph`],['Location',`${horizontal} · ${Math.round(info.y*12)} in high`],['Count',`${ab.balls}-${ab.strikes}`],['Conditions',weather.label]];
+}
+function contactReadoutStats(contact){
+  const spray=`${contact.spray>0?'+':''}${contact.spray}°`;
+  return[['Ballpark',SCENARIO.venue],['Pitcher',SCENARIO.pitcher.name],['Exit velo (modeled)',`${contact.EV} mph`],['Launch angle',`${contact.LA}°`],['Projected distance',contact.dist==null?'Foul ball':`${contact.dist} ft`],['Spray angle',spray],['Pitch',`${ab.lastPitch.type} · ${ab.lastPitch.mph} mph`],['Conditions',weather.label]];
+}
+function showReadout(title,subtitle,stats=[]){
+  const rows=stats.map(([label,value])=>`<div><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join('');
+  $('readout').innerHTML=`<div class="bat-stat-sheet"><div class="bat-stat-title">${esc(title)}</div><div class="bat-stat-subtitle">${esc(subtitle)}</div><div class="bat-stat-grid">${rows}</div></div>`;
+  $('readout').style.display='block';
+}
+function afterPitch(){swing=null;aimRing.visible=false;crossMark.visible=false;batPivot.rotation.set(0.35,0,hand==='R'?0.55:-0.55);$('zone').style.display='none';if(ab.done){finishPlateAppearance();return}ready()}
 function finishPlateAppearance(){
   const result=ab.res.res,batter=ab.batter,bases=inningState.bases;
   const runsBefore=inningState.runs;
@@ -1377,7 +1401,8 @@ function finishPlateAppearance(){
   countUI();
   const runText=runsScored?` · ${runsScored} run${runsScored===1?'':'s'} scored`:'';
   const outText=outsOnPlay?` · ${outsOnPlay} out${outsOnPlay===1?'':'s'}`:'';
-  showReadout(detail,`${batter.name}${runText}${outText}`);
+  const stats=ab.lastContact?contactReadoutStats(ab.lastContact):pitchReadoutStats(ab.lastPitch);
+  showReadout(detail,`${batter.name}${runText}${outText}`,stats);
   st='between';phT=0;
 }
 function inningSummary(){
@@ -1411,7 +1436,7 @@ function showSummary(rec,pct,isDaily){
   if(isDaily)wirePost('inning',rec);
   $('againB').onclick=()=>{$('panel').style.display='none';newAB(false)};$('menuB').onclick=()=>{$('panel').style.display='none';showStart()};
 }
-function showStart(){SCENARIO=DAILY_SCENARIO;st='idle';if(scene)setCam();$('stage').classList.remove('baseball-rain');if(landingMarker)landingMarker.visible=false;for(const runner of baseRunners)runner.g.visible=false;const done=store.get('batInning:'+TODAY,null);const first=SCENARIO.lineup[SCENARIO.startingBatter];const scoreLine=`${SCENARIO.awayCode} ${SCENARIO.awayScore} · ${SCENARIO.homeCode} ${SCENARIO.homeScore}`;
+function showStart(){SCENARIO=DAILY_SCENARIO;st='idle';$('readout').style.display='none';if(scene)setCam();$('stage').classList.remove('baseball-rain');if(landingMarker)landingMarker.visible=false;for(const runner of baseRunners)runner.g.visible=false;const done=store.get('batInning:'+TODAY,null);const first=SCENARIO.lineup[SCENARIO.startingBatter];const scoreLine=`${SCENARIO.awayCode} ${SCENARIO.awayScore} · ${SCENARIO.homeCode} ${SCENARIO.homeScore}`;
   $('startCard').innerHTML=`<p class="mute">Daily half-inning · ${prettyDay}</p><h2>${esc(SCENARIO.battingTeam)} at the plate</h2><p>${esc(SCENARIO.half)} ${SCENARIO.inning}, ${esc(SCENARIO.gameDate)} · ${esc(scoreLine)} at ${esc(SCENARIO.venue)}. Start as ${esc(first.name)} against ${esc(SCENARIO.pitcher.name)}. Try to get runners on and bring them home before three outs.</p>
    <p class="mute">Historical game situation and batting order. The ${SCENARIO.pitches.length} pitch samples use modeled type, speed, movement, spin, and location—not Statcast tracking. Your decisions determine the outcomes.</p>
    <h3>Difficulty</h3><div class="seg" id="batSeg">${Object.entries(DIFFS).map(([k,v])=>`<button data-d="${k}" aria-pressed="${k===diff}">${v}</button>`).join('')}</div>
@@ -1437,7 +1462,7 @@ function showBaseballLibrary(){
   $('startCard').querySelector('.library-list').onclick=e=>{const b=e.target.closest('[data-classic-id]');if(!b)return;const selected=BASEBALL_LIBRARY.find(s=>s.id===b.dataset.classicId);if(!selected)throw new Error('The selected baseball library scenario is unavailable.');M.replay=false;$('start').style.display='none';setCam();newAB(false,selected)};
 }
 M.enter=()=>{if(!scene)build();setCam();$('pitcherTag').style.display='block';$('count').style.display='block';$('pitcherTag').innerHTML='';$('count').innerHTML='';
-  $('howto').innerHTML=`<h3>How to play: Step In</h3><ul><li>Play a full half-inning: work through the batting order and keep going until you make three outs.</li><li><kbd>Space</kbd> or click when you're set. Watch the windup and pick up the ball out of the hand.</li><li>The pitch freezes in mid-air: <kbd>Space</kbd> to <b>swing</b>, <kbd>T</kbd> to <b>take</b>. Run out of time and you take.</li><li>Swing: move the orange ring on the strike zone to where you think it will cross, then click. Breaking balls keep moving after the freeze. The ball you see is exactly where it's scored: a red ring marks where it crossed.</li><li>Then <kbd>1</kbd> Contact (bigger sweet spot, line drives) or <kbd>2</kbd> Power (smaller sweet spot, launch angle).</li><li>Hits and walks move runners; occupied bases show their runners on the infield. After contact, follow the ball to the spot where it lands.</li><li>Optional weather affects unranked practice, replays, and classic innings. Wind changes hit flight; rain reduces contact and carry. Ranked daily play stays neutral.</li></ul>`;
+  $('howto').innerHTML=`<h3>How to play: Step In</h3><ul><li>Play a full half-inning: work through the batting order and keep going until you make three outs.</li><li><kbd>Space</kbd> or click when you're set. Watch the windup and pick up the ball out of the hand.</li><li>The pitch freezes in mid-air: <kbd>Space</kbd> to <b>swing</b>, <kbd>T</kbd> to <b>take</b>. Run out of time and you take.</li><li>Swing: move the orange ring on the strike zone to where you think it will cross, then click. Breaking balls keep moving after the freeze. The ball you see is exactly where it's scored: a red ring marks where it crossed.</li><li>Then <kbd>1</kbd> Contact (bigger sweet spot, line drives) or <kbd>2</kbd> Power (smaller sweet spot, launch angle).</li><li>Hits and walks move runners; occupied bases show their runners on the infield. After contact, follow the ball to the spot where it lands. The stat card shows each result; contact adds modeled exit velocity, launch angle, projected distance, and spray angle.</li><li>Optional weather affects unranked practice, replays, and classic innings. Wind changes hit flight; rain reduces contact and carry. Ranked daily play stays neutral.</li></ul>`;
   showStart();sizeStage()};
 M.practice=()=>{if(!scene)M.enter();$('panel').style.display='none';$('start').style.display='none';M.replay=false;setCam();newAB(false)};
 M.library=()=>{if(!scene)M.enter();$('panel').style.display='none';showBaseballLibrary()};

@@ -16,7 +16,7 @@ Settings and streaks are stored in the current browser. Daily scores can be post
 
 ## Step In baseball
 
-Occupied bases show their runners on the infield, and batted balls are followed through flight to a marked landing spot. The optional weather toggle is off by default; wind and rain affect unranked practice, replays, and classic innings. Daily leaderboard play stays weather-neutral.
+Occupied bases show their runners on the infield, and batted balls are followed through flight to a marked landing spot. Pitch result cards show the ballpark, pitcher, pitch type and speed, location, and count; contact adds modeled exit velocity, launch angle, projected distance, spray angle, and conditions. The optional weather toggle is off by default; wind and rain affect unranked practice, replays, and classic innings. Daily leaderboard play stays weather-neutral.
 
 ## The Mike Check
 
