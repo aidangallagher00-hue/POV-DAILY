@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 7 * * *'
 
 permissions:
   contents: read
@@ -27,6 +29,12 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Refresh free historical baseball scenarios
+        run: python scripts/refresh_free_baseball_scenarios.py
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:

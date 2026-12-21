@@ -1,6 +1,6 @@
-# POV Daily
+# Be a Pro
 
-A static, browser-based prototype of a daily first-person sports game. It has two modes: **Be the QB** and **Step In**.
+A static, browser-based daily sports game with a home screen, two playable modes (**Be the QB** and **Step In**), direct unlimited-practice buttons for both games, and separate football and baseball leaderboards.
 
 ## Run locally
 
@@ -12,7 +12,7 @@ python3 -m http.server 8000
 
 Then visit <http://localhost:8000>. The game loads Three.js and fonts from CDNs, so an internet connection is needed.
 
-Scores, settings, and streaks are stored in the current browser only. There is no shared leaderboard or server-side score storage yet.
+Settings and streaks are stored in the current browser. Daily scores can be posted to the shared Google Sheets leaderboard when the Apps Script endpoint is configured.
 
 ## Publish with GitHub Pages
 
@@ -33,4 +33,18 @@ The page can use a Google Sheets-backed leaderboard. The Apps Script source is i
 
 The sheet is created automatically with a `Scores` tab when the first score is submitted. Scores include the date, mode, name, score, result line, difficulty, emoji card, and submission time. The leaderboard is publicly readable and writable to anyone who has the web app URL.
 
-After editing the Apps Script, publish the changes through **Deploy → Manage deployments → Edit → New version → Deploy**. The `/exec` URL stays the same.
+After editing the Apps Script, publish the changes through **Deploy → Manage deployments → Edit → New version → Deploy**. The `/exec` URL stays the same. The `inning` leaderboard mode requires this updated version.
+
+## Free historical scenario data
+
+The baseball catalog includes teams across MLB and is generated from Retrosheet's historical event files. The app also has a six-scenario classic postseason library, including the 1988 World Series, 2001 and 2016 World Series, and 2004 ALCS. Retrosheet provides game situations, batting order, pitcher, counts, runners, outs, scores, and pitch-result sequences. It does **not** provide Statcast pitch type, speed, movement, spin, or plate-location measurements. Those pitch traits are modeled for gameplay and are explicitly labeled as simulated in the app.
+
+The Pages workflow refreshes the daily catalog and the classic library, then deploys the site. Daily scenarios are ordered to rotate batting teams; the daily challenge cycles through distinct catalog entries before repeating and is consistent for everyone on a given date. It is not guaranteed to be a game played that day. Practice uses a deterministic weekly pool of up to seven catalog scenarios. The classic baseball library is available as unranked practice and is regenerated from Retrosheet postseason archives. To generate locally:
+
+```sh
+python3 scripts/refresh_free_baseball_scenarios.py
+```
+
+Retrosheet allows reuse of its data provided the required credit statement appears prominently; the app footer includes that statement. See the [event-file downloads and notices](https://www.retrosheet.org/game.htm) and [event-file format](https://www.retrosheet.org/eventfile.htm). Baseball Savant and MLB StatsAPI are not used by the automated free-data pipeline.
+
+The classic football library contains five memorable passing situations: Super Bowl XLII's Helmet Catch, the 2003 fourth-and-26 play, Super Bowl XLIX's goal-line interception, New England's Super Bowl LI comeback, and the Minneapolis Miracle. Their historical game situations and results come from nflverse play-by-play; reconstructed coverage and routes are labeled in the app. Library attempts are unranked. nflverse play-by-play is released under CC-BY-4.0. The daily football drive also uses FTN charting data distributed through nflverse, licensed CC-BY-SA 4.0; follow its share-alike terms for redistributed adaptations.

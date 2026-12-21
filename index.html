@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>POV Daily</title>
-<meta name="claude:search" content="A daily first-person sports game with two modes. In Be the QB you stand in the pocket of a real NFL drive, watch your eyes sweep the field, click the open receiver and choose bullet, touch, back-shoulder or lead placement before the rush gets home. In Step In you face a pitch from the batter's box, decide swing or take, aim on the zone and pick a power or contact swing. Low-poly 3D, scored with a shareable emoji card and a daily leaderboard, similar to QB Dimes or Ump's Count.">
+<title>Be a Pro | Daily Sports Challenge</title>
+<meta name="description" content="Be a Pro is a daily sports challenge: read the field as quarterback, play a baseball half-inning, and compete on shared leaderboards.">
+<meta name="claude:search" content="Be a Pro is a daily first-person sports challenge with two games: Be the QB, where you read coverage and throw to open receivers, and Step In, where you bat through a full historical baseball half-inning with modeled pitches. Includes a home screen and separate football and baseball leaderboards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -14,15 +15,58 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.01em}
 button{font:inherit;cursor:pointer}
-header{background:var(--turf);color:var(--chalk);display:flex;align-items:center;gap:20px;padding:10px 20px;flex-wrap:wrap}
-.brand{font:800 30px/1 "Barlow Condensed",sans-serif;display:flex;align-items:baseline;gap:8px}
-.brand small{font:600 14px Barlow,sans-serif;opacity:.8}
-.tabs{display:flex;gap:6px}
-.tab{background:transparent;color:var(--chalk);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 18px;font:700 18px "Barlow Condensed",sans-serif;min-height:44px}
-.tab[aria-selected=true]{background:var(--chalk);color:var(--turf);border-color:var(--chalk)}
+header{position:sticky;top:0;z-index:20;background:rgba(23,74,39,.96);color:var(--chalk);display:flex;align-items:center;gap:20px;padding:12px clamp(16px,4vw,48px);flex-wrap:wrap;backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.13)}
+.brand{color:inherit;text-decoration:none;font:800 32px/1 "Barlow Condensed",sans-serif;display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+.brand small{font:700 11px Barlow,sans-serif;letter-spacing:.14em;opacity:.72}
+.tabs{display:flex;gap:5px;margin-left:auto}
+.tab{background:transparent;color:var(--chalk);border:1px solid rgba(255,255,255,.24);border-radius:999px;padding:7px 15px;font:700 16px "Barlow Condensed",sans-serif;min-height:42px;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+.tab:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.55);transform:translateY(-1px)}
+.tab[aria-current=page]{background:var(--chalk);color:var(--turf);border-color:var(--chalk)}
 .tab:focus-visible,.btn:focus-visible,.seg button:focus-visible{outline:3px solid var(--pylon);outline-offset:2px}
-.streak{margin-left:auto;font:700 16px "Barlow Condensed",sans-serif;opacity:.95}
+.streak{margin-left:8px;font:700 16px "Barlow Condensed",sans-serif;opacity:.95;white-space:nowrap}
 main{max-width:1320px;margin:0 auto;padding:16px}
+.view[hidden]{display:none!important}
+.home-view{padding:10px 0 34px}
+.home-hero{position:relative;isolation:isolate;overflow:hidden;min-height:320px;padding:clamp(28px,6vw,66px);border-radius:24px;color:#fff;background:radial-gradient(circle at 86% 30%,rgba(255,255,255,.13) 0 2px,transparent 3px 100%),linear-gradient(115deg,#12341f 0%,#23663b 55%,#143821 100%);background-size:18px 18px,auto;box-shadow:0 20px 55px rgba(13,40,22,.2)}
+.home-hero:after{content:"";position:absolute;z-index:-1;width:340px;height:340px;right:-60px;bottom:-205px;border:1px solid rgba(255,255,255,.2);border-radius:50%;box-shadow:0 0 0 32px rgba(255,255,255,.035),0 0 0 72px rgba(255,255,255,.025)}
+.eyebrow{margin:0 0 12px;color:#ffd2b5;font:800 13px Barlow,sans-serif;letter-spacing:.17em;text-transform:uppercase}
+.home-hero h1{max-width:720px;margin:0;font:800 clamp(44px,7vw,82px)/.95 "Barlow Condensed",sans-serif;letter-spacing:-.02em}
+.home-hero .hero-copy{max-width:560px;margin:18px 0 0;color:rgba(255,255,255,.82);font-size:clamp(16px,2vw,19px)}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.hero-actions .btn{min-width:150px}
+.hero-actions .btn.alt{color:#fff;border-color:rgba(255,255,255,.55)}
+.home-section{margin-top:30px}
+.home-section-head,.section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:0 2px 14px}
+.home-section-head h2,.section-heading h1{margin:0;font:800 clamp(30px,4vw,42px)/1 "Barlow Condensed",sans-serif}
+.home-section-head p,.section-heading p{margin:0;color:var(--mute)}
+.home-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.home-game{position:relative;overflow:hidden;min-height:226px;padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 8px 26px rgba(18,30,20,.06);transition:transform .2s ease,box-shadow .2s ease}
+.home-game:hover{transform:translateY(-3px);box-shadow:0 15px 34px rgba(18,30,20,.12)}
+.home-game:after{content:attr(data-mark);position:absolute;right:15px;top:0;color:rgba(31,95,50,.12);font:800 118px/1 "Barlow Condensed",sans-serif;pointer-events:none}
+.home-game .game-label{margin:0;color:var(--mute);font:800 12px Barlow,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.home-game h3{position:relative;z-index:1;margin:7px 0 5px;font:800 36px/1 "Barlow Condensed",sans-serif}
+.home-game p:not(.game-label){position:relative;z-index:1;max-width:470px;margin:0 0 16px;color:var(--mute)}
+.home-game .btn{position:relative;z-index:1}
+.home-game-actions{position:relative;z-index:1;display:flex;gap:8px;flex-wrap:wrap}
+.home-game-actions .btn.alt{color:var(--ink);border-color:var(--line)}
+.library-list{display:grid;gap:8px;margin-top:12px}
+.library-item{width:100%;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.library-item strong,.library-item span{display:block}
+.library-item span{color:var(--mute);font-size:14px;margin-top:3px}
+.board-callout{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding:18px 22px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.board-callout strong{display:block;font:800 22px "Barlow Condensed",sans-serif}
+.board-callout span{color:var(--mute);font-size:14px}
+.section-heading{margin:8px 2px 16px}
+.section-heading .eyebrow{margin-bottom:5px;color:var(--turf)}
+.game-shell-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 2px 12px}
+.game-shell-head h1{margin:0;font:800 34px/1 "Barlow Condensed",sans-serif}
+.game-shell-head p{margin:5px 0 0;color:var(--mute);font-size:14px}
+.leaderboard-card{max-width:940px;margin:0 auto}
+.leaderboard-card h2{margin:0 0 12px;font:800 30px/1 "Barlow Condensed",sans-serif}
+.board-switch{display:flex;gap:8px;margin:0 0 16px}
+.board-switch button{min-height:42px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:700 17px "Barlow Condensed",sans-serif}
+.board-switch button[aria-pressed=true]{border-color:var(--turf);background:var(--turf);color:#fff}
+:root[data-theme=dark] .section-heading .eyebrow{color:#69ca83}
 #stage{position:relative;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 130px);background:#0b1a10;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none}
 #stage canvas{display:block;width:100%;height:100%}
 .ov{position:absolute;pointer-events:none}
@@ -76,12 +120,13 @@ main{max-width:1320px;margin:0 auto;padding:16px}
 #decide button{font:800 30px "Barlow Condensed",sans-serif;padding:12px 30px;border-radius:12px;border:3px solid #fff;min-height:60px}
 #swingB{background:var(--pylon);color:#111}#takeB{background:rgba(10,14,20,.9);color:#fff}
 #decBar{left:50%;bottom:8px;transform:translateX(-50%);width:300px;height:6px;background:rgba(255,255,255,.25);border-radius:3px;display:none;overflow:hidden}
-#count{right:14px;top:14px;font:700 18px "Barlow Condensed",sans-serif;color:#fff;background:rgba(12,16,22,.86);border-radius:8px;padding:6px 12px;display:none}
+#count{right:14px;top:14px;min-width:210px;font:700 15px/1.5 "Barlow Condensed",sans-serif;color:#fff;background:rgba(12,16,22,.86);border-radius:8px;padding:7px 12px;text-align:right;display:none}
 #pitcherTag{left:14px;top:14px;font:700 17px "Barlow Condensed",sans-serif;color:#fff;background:rgba(12,16,22,.86);border-radius:8px;padding:6px 12px;display:none}
 #readout{left:50%;top:18%;transform:translateX(-50%);color:#fff;font:800 44px/1.05 "Barlow Condensed",sans-serif;text-shadow:0 3px 10px #000;text-align:center;display:none}
 #readout small{display:block;font:700 22px "Barlow Condensed",sans-serif}
-.below{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-top:16px}
-@media(max-width:820px){.below{grid-template-columns:minmax(0,1fr)}}
+.below{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:820px){header{gap:10px}.tabs{order:3;width:100%;margin-left:0;overflow-x:auto;padding-bottom:2px}.tab{flex:1;white-space:nowrap}.home-section-head,.section-heading{align-items:flex-start;flex-direction:column}.section-heading>p{margin-top:-8px}}
+@media(max-width:600px){main{padding:12px}.home-hero{min-height:290px;padding:26px 22px;border-radius:18px}.home-hero h1{font-size:52px}.home-games{grid-template-columns:minmax(0,1fr)}.home-game{min-height:205px;padding:20px}.board-callout{align-items:flex-start;flex-direction:column;padding:17px}.board-callout .btn{width:100%}.game-shell-head{align-items:flex-start}.game-shell-head h1{font-size:30px}.game-shell-head>.btn{padding:8px 12px}.brand{font-size:29px}.tabs{gap:4px}.tab{padding:7px 10px;font-size:15px}.streak{font-size:14px}}
 .panel2{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
 .panel2 h3{margin:0 0 6px;font-size:24px}
 .panel2 ul{margin:6px 0;padding-left:20px}
@@ -90,47 +135,108 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
 td:last-child,th:last-child{text-align:right}
 #loading{inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 22px "Barlow Condensed",sans-serif}
+.data-credit{max-width:1320px;margin:0 auto;padding:12px 16px 18px;color:var(--mute);font-size:13px;line-height:1.45}
+.data-credit strong{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">POV <small>daily · first-person sports</small></div>
-  <div class="tabs" role="tablist">
-    <button class="tab" id="tabQB" role="tab" aria-selected="true">🏈 Be the QB</button>
-    <button class="tab" id="tabBat" role="tab" aria-selected="false">⚾ Step In</button>
-  </div>
+  <a class="brand" id="brandHome" href="#home">BE A PRO <small>DAILY SPORTS</small></a>
+  <nav class="tabs" aria-label="Main navigation">
+    <button class="tab" id="navHome" aria-current="page">Home</button>
+    <button class="tab" id="tabQB" aria-current="false">🏈 Be the QB</button>
+    <button class="tab" id="tabBat" aria-current="false">⚾ Step In</button>
+    <button class="tab" id="navLeaderboard" aria-current="false">Leaderboards</button>
+  </nav>
   <div class="streak" id="streak"></div>
 </header>
 <main>
-  <div id="stage">
-    <div class="ov" id="loading">Loading the stadium…</div>
-    <div class="ov" id="vign"></div>
-    <div class="ov" id="tags"></div>
-    <div class="ov" id="bug"></div>
-    <div class="ov" id="pitcherTag"></div>
-    <div class="ov" id="count"></div>
-    <div class="ov" id="readout"></div>
-    <div class="ov" id="prompt"></div>
-    <div class="ov" id="placeBar"><i></i></div>
-    <div class="ov" id="place">
-      <button data-k="bullet"><b>Q</b>Bullet</button>
-      <button data-k="touch"><b>W</b>Touch</button>
-      <button data-k="back"><b>E</b>Back shoulder</button>
-      <button data-k="lead"><b>R</b>Lead</button>
+  <section class="view home-view" id="homeView">
+    <div class="home-hero">
+      <p class="eyebrow">Your daily sports challenge</p>
+      <h1>Your moment.<br>Make it count.</h1>
+      <p class="hero-copy">Read the field. Own the at-bat. Two quick games, one shared leaderboard, and a new chance to be a pro every day.</p>
+      <div class="hero-actions">
+        <button class="btn hot" id="homePlayQB">Play football</button>
+        <button class="btn alt" id="homePlayBat">Step up to bat</button>
+      </div>
     </div>
-    <div class="ov" id="decide"><button id="swingB">SWING <small>[Space]</small></button><button id="takeB">TAKE <small>[T]</small></button></div>
-    <div class="ov" id="decBar"><i></i></div>
-    <div class="ov" id="zone"><div class="zt" id="zoneT">Click where it crosses</div><svg id="zoneSvg" viewBox="-2 0 4 5.2"></svg></div>
-    <div class="ov" id="start"><div class="card" id="startCard"></div></div>
-    <div class="ov" id="panel"><div class="card" id="panelCard"></div></div>
-  </div>
-  <div class="below">
-    <div class="panel2" id="howto"></div>
-    <div class="panel2"><h3 id="lbTitle">Today's leaderboard</h3><div id="lb" class="mute">Loading…</div></div>
-  </div>
+    <section class="home-section" id="homeGames">
+      <div class="home-section-head"><h2>Choose your game</h2><p>Daily challenges or unlimited practice.</p></div>
+      <div class="home-games">
+        <article class="home-game" data-mark="QB">
+          <p class="game-label">01 · Football</p>
+          <h3>Be the QB</h3>
+          <p>Scan the coverage, find the open receiver, and deliver the pass before the rush gets home.</p>
+          <div class="home-game-actions"><button class="btn" id="cardPlayQB">Play today's drive</button><button class="btn alt" id="cardPracticeQB">Unlimited reps</button><button class="btn alt" id="cardLibraryQB">Classic football moments</button></div>
+        </article>
+        <article class="home-game" data-mark="HIT">
+          <p class="game-label">02 · Baseball</p>
+          <h3>Step In</h3>
+          <p>Read the pitch, work through a historical half-inning, and bring your runners home.</p>
+          <div class="home-game-actions"><button class="btn" id="cardPlayBat">Play today's half-inning</button><button class="btn alt" id="cardPracticeBat">Unlimited practice</button><button class="btn alt" id="cardLibraryBat">Classic baseball moments</button></div>
+        </article>
+      </div>
+      <div class="board-callout">
+        <div><strong>Playing with friends?</strong><span>See how your football reads and baseball runs stack up today.</span></div>
+        <button class="btn alt" id="homeBoards">View leaderboards</button>
+      </div>
+    </section>
+  </section>
+  <section class="view" id="gameView" hidden>
+    <div class="game-shell-head">
+      <div><p class="eyebrow">Today's challenge</p><h1 id="gameHeading">Be the QB</h1><p id="gameSubheading">Read the defense and make the throw.</p></div>
+      <button class="btn alt" id="gameHome">← Home</button>
+    </div>
+    <div id="stage">
+      <div class="ov" id="loading">Loading the stadium…</div>
+      <div class="ov" id="vign"></div>
+      <div class="ov" id="tags"></div>
+      <div class="ov" id="bug"></div>
+      <div class="ov" id="pitcherTag"></div>
+      <div class="ov" id="count"></div>
+      <div class="ov" id="readout"></div>
+      <div class="ov" id="prompt"></div>
+      <div class="ov" id="placeBar"><i></i></div>
+      <div class="ov" id="place">
+        <button data-k="bullet"><b>Q</b>Bullet</button>
+        <button data-k="touch"><b>W</b>Touch</button>
+        <button data-k="back"><b>E</b>Back shoulder</button>
+        <button data-k="lead"><b>R</b>Lead</button>
+      </div>
+      <div class="ov" id="decide"><button id="swingB">SWING <small>[Space]</small></button><button id="takeB">TAKE <small>[T]</small></button></div>
+      <div class="ov" id="decBar"><i></i></div>
+      <div class="ov" id="zone"><div class="zt" id="zoneT">Click where it crosses</div><svg id="zoneSvg" viewBox="-2 0 4 5.2"></svg></div>
+      <div class="ov" id="start"><div class="card" id="startCard"></div></div>
+      <div class="ov" id="panel"><div class="card" id="panelCard"></div></div>
+    </div>
+    <div class="below"><div class="panel2" id="howto"></div></div>
+  </section>
+  <section class="view" id="leaderboardView" hidden>
+    <div class="section-heading">
+      <div><p class="eyebrow">Compete with your crew</p><h1>Today's leaderboards</h1></div>
+      <p>Fresh scores. Bragging rights earned daily.</p>
+    </div>
+    <div class="panel2 leaderboard-card">
+      <div class="board-switch" role="group" aria-label="Choose a leaderboard">
+        <button id="boardQB" aria-pressed="true">🏈 Football</button>
+        <button id="boardBat" aria-pressed="false">⚾ Baseball</button>
+      </div>
+      <h2 id="lbTitle">Be the QB · today</h2>
+      <div id="lb" class="mute">Loading…</div>
+    </div>
+  </section>
 </main>
+<footer class="data-credit">
+  <strong>Baseball data credit:</strong> The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at 20 Sunset Rd., Newark, DE 19711.
+  <span>Pitch type, speed, movement, spin, and location are modeled for gameplay; they are not Statcast measurements.</span>
+  <span>Football daily-drive charting attribution: FTN Data via <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a>. Classic football situations use nflverse play-by-play (CC BY 4.0); routes and coverage are reconstructed.</span>
+</footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="./baseball-scenario.js"></script>
+<script src="./baseball-library.js"></script>
+<script src="./football-library.js"></script>
 <script>
 {
 /* ================= helpers ================= */
@@ -144,6 +250,10 @@ const TODAY=dayKey();
 const prettyDay=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function pickDaily(items,date=TODAY){if(!items.length)throw new Error('The daily scenario catalog is empty.');const[y,m,d]=date.split('-').map(Number);const day=Math.floor(Date.UTC(y,m-1,d)/86400000);return items[((day%items.length)+items.length)%items.length]}
+function pickRandom(items){if(!items.length)throw new Error('The practice scenario catalog is empty.');return items[(Math.random()*items.length)|0]}
+function weekKey(date=TODAY){const[y,m,d]=date.split('-').map(Number);const monday=new Date(Date.UTC(y,m-1,d));monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));return monday.toISOString().slice(0,10)}
+function pickWeekly(items,date=TODAY,count=7){if(!items.length)throw new Error('The weekly practice catalog is empty.');const size=Math.min(count,items.length),start=hashStr('week:'+weekKey(date))%items.length;return Array.from({length:size},(_,i)=>items[(start+i)%items.length])}
 const DIFFS={rookie:'Rookie',pro:'Pro',allpro:'All-Pro'};
 /* Google Sheet leaderboard (Apps Script web app URL ending in /exec). Empty = button hidden. */
 const SCORE_URL='https://script.google.com/macros/s/AKfycbzZXdSmefGynsdW0apqH_Yl5S7iXAhvEGshCzKQ91EpH-WjpWSpOr4npKEm0DNb6Kt4/exec';
@@ -188,7 +298,27 @@ async function initCaps(){try{if(!window.claude||!window.claude.use)return;USER=
 async function saveScore(mode,payload){if(!DB||!ME)return;try{const ref=DB.doc('scores/'+ME);const snap=await ref.get();const cur=snap.exists?snap.data():{};const days=JSON.parse(JSON.stringify(cur.days||{}));days[TODAY]=Object.assign({},days[TODAY]||{},{[mode]:payload});for(const k of Object.keys(days))if(k<dayKey(new Date(Date.now()-30*864e5)))delete days[k];await ref.set({days,updated:Date.now()})}catch(e){}}
 async function boardRows(mode){if(!DB)return null;try{const qs=await DB.collection('scores').get();return qs.docs.map(d=>{const r=(d.data().days||{})[TODAY];return r&&r[mode]?{id:d.id,s:r[mode].s,line:r[mode].line||''}:null}).filter(Boolean).sort((a,b)=>b.s-a.s)}catch(e){return null}}
 async function percentileText(mode,score){const rows=await boardRows(mode);if(!rows)return'';const n=rows.length;if(n<3)return n?`#${rows.findIndex(r=>r.s<=score)+1||n} of ${n} so far today (percentile shows at 3+ players)`:'';const better=rows.filter(r=>r.s>score).length;const top=Math.max(1,Math.ceil(100*(better+1)/n));return `Top ${top}% today (${n} players)`}
-async function refreshBoard(){const mode=ACTIVE===QB?'qb':'bat';$('lbTitle').textContent=(mode==='qb'?'Be the QB':'Step In')+' · today';const el=$('lb');if(SCORE_URL){el.innerHTML=`<p>Scores post to the shared work leaderboard from the end-of-game card.</p><p><a class="btn hot" style="text-decoration:none;display:inline-block" href="${esc(boardLink(mode))}" target="_blank" rel="noopener">Open today's leaderboard ↗</a></p>`;return}if(!DB){el.innerHTML='<p class="mute">Copy your result card from the end screen and post it in the group chat. Your streak saves on this device.</p>';return}const rows=await boardRows(mode);if(!rows){el.textContent='Could not load the leaderboard.';return}if(!rows.length){el.innerHTML='<p class="mute">No scores yet today. Be the first.</p>';return}let names={};try{if(USER&&USER.profiles){const ps=await USER.profiles(rows.slice(0,15).map(r=>r.id));for(const r of rows)names[r.id]=(ps[r.id]&&ps[r.id].name)||'Player'}}catch(e){}el.innerHTML='<table><thead><tr><th>#</th><th>Player</th><th>Line</th><th>Score</th></tr></thead><tbody>'+rows.slice(0,15).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(names[r.id]||(r.id===ME?'You':'Player'))}${r.id===ME?' (you)':''}</td><td>${esc(r.line)}</td><td><b>${esc(r.s)}</b></td></tr>`).join('')+'</tbody></table>'}
+async function refreshBoard(mode=BOARD_MODE){
+  BOARD_MODE=mode;
+  const isQB=mode==='qb',el=$('lb');
+  $('boardQB').setAttribute('aria-pressed',String(isQB));
+  $('boardBat').setAttribute('aria-pressed',String(!isQB));
+  $('lbTitle').textContent=(isQB?'Be the QB':'Step In · half-inning')+' · today';
+  if(SCORE_URL){
+    el.innerHTML=`<p>Scores post to the shared work leaderboard from the end-of-game card.</p><p><a class="btn hot" style="text-decoration:none;display:inline-block" href="${esc(boardLink(mode))}" target="_blank" rel="noopener">Open today's leaderboard ↗</a></p>`;
+    return;
+  }
+  if(!DB){el.innerHTML='<p class="mute">Copy your result card from the end screen and post it in the group chat. Your streak saves on this device.</p>';return}
+  const rows=await boardRows(mode);
+  if(mode!==BOARD_MODE)return;
+  if(!rows){el.textContent='Could not load the leaderboard.';return}
+  if(!rows.length){el.innerHTML='<p class="mute">No scores yet today. Be the first.</p>';return}
+  let names={};
+  try{if(USER&&USER.profiles){const ps=await USER.profiles(rows.slice(0,15).map(r=>r.id));for(const r of rows)names[r.id]=(ps[r.id]&&ps[r.id].name)||'Player'}}catch(e){}
+  if(mode!==BOARD_MODE)return;
+  const scoreLabel=mode==='inning'?'Runs':'Score';
+  el.innerHTML='<table><thead><tr><th>#</th><th>Player</th><th>Line</th><th>'+scoreLabel+'</th></tr></thead><tbody>'+rows.slice(0,15).map((r,i)=>`<tr><td>${i+1}</td><td>${esc(names[r.id]||(r.id===ME?'You':'Player'))}${r.id===ME?' (you)':''}</td><td>${esc(r.line)}</td><td><b>${esc(r.s)}</b></td></tr>`).join('')+'</tbody></table>';
+}
 
 function bumpStreak(){const s=store.get('streak',{last:null,n:0});if(s.last===TODAY)return s;const y=dayKey(new Date(Date.now()-864e5));s.n=(s.last===y)?s.n+1:1;s.last=TODAY;store.set('streak',s);showStreak();return s}
 function showStreak(){const s=store.get('streak',{last:null,n:0});const y=dayKey(new Date(Date.now()-864e5));const live=s.last===TODAY||s.last===y;$('streak').textContent=live&&s.n?`🔥 ${s.n}-day streak`:'Start a streak today'}
@@ -197,16 +327,22 @@ function showStreak(){const s=store.get('streak',{last:null,n:0});const y=dayKey
 const QB=(()=>{
 const M={name:'qb'};
 /* ---- real drive: nflverse play-by-play + FTN charting, 2025 Week 16, GB @ CHI ---- */
-const OFF={moore:['DJ Moore',2,'WR'],zac:['Olamide Zaccheaus',14,'WR'],jwalk:['Jahdae Walker',20,'WR'],kmet:['Cole Kmet',85,'TE'],love:['Colston Loveland',84,'TE'],swift:["D'Andre Swift",4,'RB']};
+const DEFAULT_OFF={moore:['DJ Moore',2,'WR'],zac:['Olamide Zaccheaus',14,'WR'],jwalk:['Jahdae Walker',20,'WR'],kmet:['Cole Kmet',85,'TE'],love:['Colston Loveland',84,'TE'],swift:["D'Andre Swift",4,'RB']};
+let OFF=DEFAULT_OFF;
 const DEF_A=['CB Keisean Nixon','CB Carrington Valentine','DE Rashan Gary','DE Kingsley Enagbare','DT Colby Wooden','DT Karl Brooks','LB Isaiah McDuffie','LB Edgerrin Cooper','LB Quay Walker','S Xavier McKinney','S Javon Bullard'];
 const DEF_B=['CB Keisean Nixon','CB Nate Hobbs','CB Carrington Valentine','DE Rashan Gary','DE Kingsley Enagbare','DT Colby Wooden','DT Karl Brooks','LB Edgerrin Cooper','LB Quay Walker','S Xavier McKinney','S Javon Bullard'];
 const DEF_C=DEF_B.map(s=>s==='DT Karl Brooks'?'DT Warren Brinson':s);
 const DEF_D=DEF_B.map(s=>s==='DT Colby Wooden'?'DT Warren Brinson':s);
 const DEF_E=['CB Keisean Nixon','CB Nate Hobbs','CB Carrington Valentine','DE Lukas Van Ness','DE Brenton Cox Jr.','DT Karl Brooks','DT Warren Brinson','LB Edgerrin Cooper','LB Quay Walker','S Xavier McKinney','S Javon Bullard'];
 const R=(k,x,z,r,extra)=>Object.assign({k,x,z,r},extra||{});
-const DRIVE={
+const DRIVE_CATALOG=[{
+  id:'packers-bears-2025-w16',
+  source:'nflverse play-by-play and FTN charting',
   title:'Bears vs Packers · Dec 20, 2025 · Soldier Field',
   blurb:'4th quarter, Bears down 16–9 with 1:56 left. Eight real snaps from Caleb Williams’ game-tying drive. Same down, distance, coverage and blitz the Packers called.',
+  offenseCode:'CHI',defenseCode:'GB',homeCode:'CHI',awayCode:'GB',homeScore:9,awayScore:16,
+  offenseColor:'#0b162a',offenseAccent:'#c83803',defenseColor:'#203731',
+  players:DEFAULT_OFF,
   plays:[
    {clock:'1:56',down:1,togo:10,yl:53,cov:'COVER_3',rush:4,press:false,ttt:1.5,def:DEF_A,win:2,
     caleb:'Quick out to Cole Kmet for 3 yds',cr:{c:1,y:3,td:0},
@@ -232,7 +368,11 @@ const DRIVE={
    {clock:'0:28',down:4,togo:4,yl:6,cov:'COVER_0',rush:5,press:true,ttt:2.1,def:DEF_E,win:4,
     caleb:'Out to Jahdae Walker, 6 yds, TOUCHDOWN',cr:{c:1,y:6,td:1},
     off:[R('moore',-20,-0.6,'SLANT'),R('zac',-8,-1.2,'QUICK OUT'),R('love',6,-1.2,'SLANT'),R('jwalk',21,-0.6,'DEEP OUT',{d:7.6}),R('swift',-1.6,-5,'BLOCK')]}
-  ]};
+  ]}];
+const DAILY_DRIVE=pickDaily(DRIVE_CATALOG,TODAY);
+const FEATURED_DRIVES=window.POV_FOOTBALL_LIBRARY||[];
+const PRACTICE_DRIVES=[...DRIVE_CATALOG,...FEATURED_DRIVES];
+let DRIVE=DAILY_DRIVE;
 DRIVE.plays.forEach((p,i)=>p.n=i);
 const COVNAME={COVER_0:'Cover 0 (all-out man, no deep safety)',COVER_1:'Cover 1 (man, one deep safety)',COVER_2:'Cover 2 (two deep halves, corners sit in the flats)',COVER_3:'Cover 3 (three deep, four under)',COVER_4:'Cover 4 (quarters)',COVER_6:'Cover 6 (quarters to one side, Cover 2 to the other)'};
 
@@ -267,7 +407,7 @@ function buildField(yl,togo){
   for(let k=0;k<24;k++){const zc=yl-5*k-2.5;if(zc<-60)break;const s=new THREE.Mesh(new THREE.PlaneGeometry(53.3,5),mat(k%2?'#2e7a3c':'#2a7036'));s.rotation.x=-Math.PI/2;s.position.set(0,0,zc);fieldG.add(s)}
   const apron=new THREE.Mesh(new THREE.PlaneGeometry(140,300),mat('#245e31'));apron.rotation.x=-Math.PI/2;apron.position.set(0,-0.02,yl-40);fieldG.add(apron);
   const ez=new THREE.Mesh(new THREE.PlaneGeometry(53.3,10),mat('#0b162a'));ez.rotation.x=-Math.PI/2;ez.position.set(0,0.01,yl+5);fieldG.add(ez);
-  const ezT=new THREE.Mesh(new THREE.PlaneGeometry(36,7),new THREE.MeshBasicMaterial({map:textTex('BEARS',{w:512,h:128,fg:'#c83803',font:'800 110px Barlow Condensed, sans-serif'}),transparent:true}));ezT.rotation.x=-Math.PI/2;ezT.rotation.z=Math.PI;ezT.position.set(0,0.02,yl+5);fieldG.add(ezT);
+  const ezT=new THREE.Mesh(new THREE.PlaneGeometry(36,7),new THREE.MeshBasicMaterial({map:textTex(DRIVE.defenseCode||'PRO',{w:512,h:128,fg:DRIVE.defenseColor||'#c83803',font:'800 110px Barlow Condensed, sans-serif'}),transparent:true}));ezT.rotation.x=-Math.PI/2;ezT.rotation.z=Math.PI;ezT.position.set(0,0.02,yl+5);fieldG.add(ezT);
   const white=new THREE.MeshBasicMaterial({color:'#f4f4ef'});
   const line=(z,w=0.13)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(53.3,w),white);m.rotation.x=-Math.PI/2;m.position.set(0,0.03,z);fieldG.add(m)};
   for(let k=0;k<=20;k++){const z=yl-5*k;if(z<zMin)break;line(z,k===0?0.25:0.13)}
@@ -386,9 +526,11 @@ let actors=[];
 function clearActors(){actors.forEach(a=>scene.remove(a.g));actors=[];$('tags').innerHTML='';tagEls=[]}
 function loadPlay(play){
   P=play;clearActors();buildField(play.yl,play.togo);
-  recs=play.off.map(r=>{const info=OFF[r.k];const rec={d:r,name:info[0],num:info[1],pos:info[2]};rec.track=buildTrack(r,play.yl,rec.pos);rec.x=r.x;rec.z=r.z;rec.vx=0;rec.vz=0;rec.mode='route';rec.p=makePlayer(Object.assign({num:rec.num},OFFC));scene.add(rec.p.g);actors.push(rec.p);return rec});
+  const offStyle={...OFFC,jersey:DRIVE.offenseColor||OFFC.jersey,helmet:DRIVE.offenseColor||OFFC.helmet,stripe:DRIVE.offenseAccent||OFFC.stripe};
+  const defStyle={...DEFC,jersey:DRIVE.defenseColor||DEFC.jersey,helmet:DRIVE.defenseColor||DEFC.helmet};
+  recs=play.off.map(r=>{const info=OFF[r.k];const rec={d:r,name:info[0],num:info[1],pos:info[2]};rec.track=buildTrack(r,play.yl,rec.pos);rec.x=r.x;rec.z=r.z;rec.vx=0;rec.vz=0;rec.mode='route';rec.p=makePlayer(Object.assign({num:rec.num},offStyle));scene.add(rec.p.g);actors.push(rec.p);return rec});
   defs=setupDefense(play,recs);
-  defs.forEach(o=>{o.p=makePlayer(Object.assign({num:''},DEFC));o.p.g.scale.setScalar(o.d.pos==='DE'||o.d.pos==='DT'?0.9:0.86);scene.add(o.p.g);actors.push(o.p)});
+  defs.forEach(o=>{o.p=makePlayer(Object.assign({num:''},defStyle));o.p.g.scale.setScalar(o.d.pos==='DE'||o.d.pos==='DT'?0.9:0.86);scene.add(o.p.g);actors.push(o.p)});
   ols.forEach(o=>{o.x=o.x0??o.x;o.z=-0.6});ols.forEach((o,i)=>{o.x=(i-2)*1.25;o.z=-0.6});
   // tags
   recs.filter(r=>r.d.r!=='BLOCK').sort((a,b)=>a.d.x-b.d.x).forEach((r,i)=>r.key=i+1);
@@ -401,10 +543,10 @@ function loadPlay(play){
   t=0;qbPos={x:0,z:-5};ball=null;outcome=null;throwInfo=null;chosen=null;ballMesh.visible=false;
   mode='aerial';routeG.visible=true;placeUI(false);$('vign').style.boxShadow='none';
   bug();
-  prompt(`${run.daily?`Snap ${run.idx+1} of 8 · `:'Practice · '}The play call · <b>Space</b> to break the huddle`);
+  prompt(`${run.library?`${DRIVE.title} · `:run.daily?`Snap ${run.idx+1} of ${run.plays.length} · `:'Practice · '}The play call · <b>Space</b> to break the huddle`);
   placeAll();
 }
-function bug(){const p=P;const dn=['','1st','2nd','3rd','4th'][p.down];const tg=p.togo>=p.yl?'Goal':p.togo;const spot=p.yl>50?`CHI ${100-p.yl}`:p.yl===50?'50':`GB ${p.yl}`;$('bug').innerHTML=`<span class="chi">CHI ${p.practice?'':'9'}</span><span class="gb">GB ${p.practice?'':'16'}</span><span class="tm">${p.practice?'PRACTICE':'Q4 '+p.clock}</span><span class="dd">${dn} &amp; ${tg}</span><span>Ball on ${spot}</span>`}
+function bug(){const p=P;const dn=['','1st','2nd','3rd','4th'][p.down];const tg=p.togo>=p.yl?'Goal':p.togo;const spot=p.yl>50?`${DRIVE.offenseCode} ${100-p.yl}`:p.yl===50?'50':`${DRIVE.defenseCode} ${p.yl}`;const awayScore=p.practice?'':` ${DRIVE.awayScore}`;const homeScore=p.practice?'':` ${DRIVE.homeScore}`;$('bug').innerHTML=`<span class="chi">${DRIVE.awayCode}${awayScore}</span><span class="gb">${DRIVE.homeCode}${homeScore}</span><span class="tm">${p.practice?'PRACTICE':`Q${p.quarter||4} ${p.clock}`}</span><span class="dd">${dn} &amp; ${tg}</span><span>Ball on ${spot}</span>`}
 function prompt(h){$('prompt').innerHTML=h}
 function toLine(){if(mode!=='aerial')return;mode='pre';routeG.visible=false;prompt('Read the D · <b>Space</b> to snap · <b>1–5</b> to throw');}
 function snap(){if(mode==='aerial')return toLine();if(mode!=='pre')return;mode='live';t=0;prompt('');}
@@ -561,43 +703,44 @@ function showSnapResult(){
   const s=scoreSnap();run.results.push(s);
   const p=P;const bar=(lab,v,m)=>`<div class="row"><span>${lab}</span><span class="bar"><i style="width:${100*v/m}%"></i></span><b>${v}/${m}</b></div>`;
   const bestTxt=s.best?`Most open at your release: <b>${esc(s.best.r.name)}</b>${s.mine&&s.best.r!==s.mine.r?'':' ✔'}`:'';
-  const last=run.daily?run.idx>=run.plays.length-1:false;
-  $('panelCard').innerHTML=`<p class="mute">${run.daily?`Snap ${run.idx+1} of ${run.plays.length}`:'Practice snap'}</p><h2>${s.emoji} ${esc(s.line)}</h2>
+  const last=(run.daily||run.library)&&run.idx>=run.plays.length-1;
+  const stepLabel=run.daily?`Snap ${run.idx+1} of ${run.plays.length}`:run.library?`Classic moment · ${esc(DRIVE.title)}`:'Practice snap';
+  $('panelCard').innerHTML=`<p class="mute">${stepLabel}</p><h2>${s.emoji} ${esc(s.line)}</h2>
    <div class="rows">${bar('Read',s.read,40)}${bar('Release',s.rel,25)}${bar('Ball',s.ballS,20)}${bar('Result',s.res,15)}</div>
    <p class="mute">${s.relT?`Released at ${s.relT.toFixed(1)}s${s.hurried?' under pressure (hurried throw lands short)':''}. `:''}${bestTxt}</p>
-   <div class="tape"><b>The tape:</b> Packers in ${COVNAME[p.cov]||p.cov}, ${p.rush} rushers${p.press?', and they got pressure':''}.${p.caleb?`<br><b>Caleb Williams:</b> ${esc(p.caleb)} (ball out in ${p.ttt}s).`:''}</div>
-   <div class="btns"><button class="btn hot" id="nextB">${run.daily?(last?'See your drive':'Next snap ▶'):'Next look ▶'} <small>[Enter]</small></button>${run.daily?'':'<button class="btn alt" id="quitB">Done</button>'}</div>`;
+   <div class="tape"><b>Defensive picture:</b> ${esc(DRIVE.defenseCode)} in ${COVNAME[p.cov]||p.cov}${run.library?' (reconstructed)':''}, ${p.rush} rushers${p.press?', and they got pressure':''}.${p.historicalResult?`<br><b>Historical play:</b> ${esc(p.historicalResult)}`:p.caleb?`<br><b>Original result:</b> ${esc(p.caleb)}`:''}</div>
+   <div class="btns"><button class="btn hot" id="nextB">${run.daily||run.library?(last?'See result':'Next snap ▶'):'Next look ▶'} <small>[Enter]</small></button>${run.daily?'':'<button class="btn alt" id="quitB">Done</button>'}</div>`;
   $('panel').style.display='flex';
   $('nextB').onclick=next;const q=$('quitB');if(q)q.onclick=()=>{$('panel').style.display='none';showStart()};
 }
-function next(){$('panel').style.display='none';if(run.daily){run.idx++;if(run.idx>=run.plays.length){driveSummary();return}loadPlay(run.plays[run.idx])}else{loadPlay(practicePlay())}}
-function grade(s){return s>=680?'A+':s>=620?'A':s>=560?'A-':s>=500?'B+':s>=440?'B':s>=380?'C+':s>=320?'C':s>=240?'D':'F'}
+function next(){$('panel').style.display='none';if(run.daily||run.library){run.idx++;if(run.idx>=run.plays.length){driveSummary();return}loadPlay(run.plays[run.idx])}else{loadPlay(practicePlay())}}
+function grade(s,max=800){const p=s/max;return p>=0.85?'A+':p>=0.775?'A':p>=0.7?'A-':p>=0.625?'B+':p>=0.55?'B':p>=0.475?'C+':p>=0.4?'C':p>=0.3?'D':'F'}
 async function driveSummary(){
   const rs=run.results;const total=rs.reduce((a,b)=>a+b.total,0);const comp=rs.reduce((a,b)=>a+b.comp,0),att=rs.reduce((a,b)=>a+b.att,0),yds=rs.reduce((a,b)=>a+(b.comp?b.yds:0),0),td=rs.reduce((a,b)=>a+b.td,0),ints=rs.filter(r=>r.emoji==='🚫').length;
-  const em=rs.map(r=>r.emoji).join('');const g=grade(total);
+  const max=run.plays.length*100;const em=rs.map(r=>r.emoji).join('');const g=grade(total,max);
   const line=`${comp}/${att}, ${yds} yds, ${td} TD${ints?`, ${ints} INT`:''}`;
-  const rec={s:total,line,em,g,diff};if(!run.practiceReplay){store.set('qb:'+TODAY,rec);bumpStreak();await saveScore('qb',{s:total,line:`${g} · ${line}`})}
-  const pct=await percentileText('qb',total);
-  renderSummary(rec,pct);refreshBoard();
+  const rec={s:total,line,em,g,diff,max};if(run.daily&&!run.practiceReplay){store.set('qb:'+TODAY,rec);bumpStreak();await saveScore('qb',{s:total,line:`${g} · ${line}`})}
+  const pct=run.daily&&!run.practiceReplay?await percentileText('qb',total):'';
+  renderSummary(rec,pct);if(run.daily&&!run.practiceReplay)refreshBoard();
 }
 function renderSummary(rec,pct){
-  const caleb='6/8, 53 yds, 1 TD';
-  const share=`POV · Be the QB · ${prettyDay}\nPackers @ Bears, 4th qtr, down 7\n${rec.em}\n${rec.s}/800 (${rec.g}) · ${rec.line}\nCaleb went ${caleb}\n${pct?pct+'\n':''}${DIFFS[rec.diff]} difficulty`;
-  $('panelCard').innerHTML=`<p class="mute">Today's drive · ${DIFFS[rec.diff]}</p><div class="big">${rec.s}<small style="font-size:28px">/800</small> ${rec.g}</div>
+  const ranked=run.daily&&!run.practiceReplay;const max=rec.max||800;const label=run.library?DRIVE.title:run.daily?`${run.practiceReplay?'Unranked replay':'Today’s drive'}`:'Practice drive';const share=`POV · Be the QB · ${run.daily?prettyDay:DRIVE.title}\n${DRIVE.title}\n${rec.em}\n${rec.s}/${max} (${rec.g}) · ${rec.line}\n${pct?pct+'\n':''}${DIFFS[rec.diff]} difficulty`;
+  $('panelCard').innerHTML=`<p class="mute">${esc(label)} · ${DIFFS[rec.diff]}</p><div class="big">${rec.s}<small style="font-size:28px">/${max}</small> ${rec.g}</div>
    <p style="font-size:30px;letter-spacing:4px;margin:8px 0">${rec.em}</p>
-   <p><b>You:</b> ${esc(rec.line)}<br><b>Caleb Williams:</b> ${caleb} (game-tying TD on 4th & goal)</p>
+   <p><b>Your result:</b> ${esc(rec.line)}</p>
+   ${run.library?`<p class="mute">Historical setup from nflverse play-by-play. The game situation and result are real; player routes and defensive coverage are reconstructed. Your choices decide what happens this time.</p>`:''}
    ${pct?`<p><b>${esc(pct)}</b></p>`:''}
    <div class="share" id="shareTxt">${esc(share)}</div>
-   ${postBlock()}
-   <div class="btns"><button class="btn hot" id="copyB">Copy result</button><button class="btn alt" id="pracB">Practice reps</button></div>
-   <p class="mute">A new drive drops when this page gets its next real game. Practice uses the same personnel with randomized coverages and blitzes.</p>`;
+   ${ranked?postBlock():''}
+   <div class="btns"><button class="btn hot" id="copyB">Copy result</button><button class="btn alt" id="pracB">${run.daily?'Practice reps':run.library?'Classic library':'Practice reps'}</button></div>
+   <p class="mute">${ranked?'Daily scores post to the work leaderboard. Practice and classic library moments are unranked.':'This run is unranked.'}</p>`;
   $('panel').style.display='flex';
   $('copyB').onclick=async()=>{try{await navigator.clipboard.writeText(share);$('copyB').textContent='Copied ✔'}catch(e){$('copyB').textContent='Select the text above to copy'}};
-  $('pracB').onclick=()=>{$('panel').style.display='none';startPractice()};
-  wirePost('qb',rec);
+  $('pracB').onclick=()=>{if(run.library)showLibrary();else{$('panel').style.display='none';startPractice()}};
+  if(ranked)wirePost('qb',rec);
 }
 function practicePlay(){
-  const r=Math.random;const base=DRIVE.plays[(r()*DRIVE.plays.length)|0];const covs=['COVER_3','COVER_3','COVER_1','COVER_1','COVER_2','COVER_2','COVER_4','COVER_6','COVER_0'];const cov=covs[(r()*covs.length)|0];
+  const r=Math.random;DRIVE=pickRandom(PRACTICE_DRIVES);OFF=DRIVE.players||DEFAULT_OFF;const base=pickRandom(DRIVE.plays);const covs=['COVER_3','COVER_3','COVER_1','COVER_1','COVER_2','COVER_2','COVER_4','COVER_6','COVER_0'];const cov=covs[(r()*covs.length)|0];
   const rush=cov==='COVER_0'?(r()<0.5?5:6):(r()<0.2?5:4);const yl=10+((r()*60)|0);const down=1+((r()*3)|0);const togo=Math.min(yl,[10,7,4,2,12][(r()*5)|0]);
   const off=base.off.map(o=>Object.assign({},o,{r:o.r==='BLOCK'&&rush>=6?'BLOCK':o.r}));
   return{clock:'',down,togo,yl,cov,rush,press:r()<0.25,def:base.def,win:(r()*rush)|0,off,practice:true,caleb:null};
@@ -630,24 +773,35 @@ function placeAll(dt=0){
 
 /* ---- UI / entry ---- */
 function showStart(){
-  mode='pre';const done=store.get('qb:'+TODAY,null);
-  $('startCard').innerHTML=`<p class="mute">${esc(DRIVE.title)}</p><h2>Can you beat Caleb?</h2><p>${esc(DRIVE.blurb)}</p>
+  mode='pre';DRIVE=DAILY_DRIVE;OFF=DEFAULT_OFF;run={daily:false,library:false,idx:0,results:[],plays:[]};const done=store.get('qb:'+TODAY,null);
+  $('startCard').innerHTML=`<p class="mute">${esc(DRIVE.title)}</p><h2>Make the big read</h2><p>${esc(DRIVE.blurb)}</p>
    <h3>Difficulty</h3><div class="seg" id="qbSeg">${Object.entries(DIFFS).map(([k,v])=>`<button data-d="${k}" aria-pressed="${k===diff}">${v}</button>`).join('')}</div>
    <p class="mute">Rookie: slow eyes and more time in the pocket. Pro: NFL timing. All-Pro: quicker eyes, names disappear after the snap.</p>
-   <div class="btns">${done?`<button class="btn hot" id="seeB">Today's result: ${done.s} (${done.g})</button><button class="btn alt" id="replayB">Replay (unranked)</button>`:'<button class="btn hot" id="goB">Play today\'s drive</button>'}<button class="btn alt" id="practB">Practice reps</button></div>`;
+   <div class="btns">${done?`<button class="btn hot" id="seeB">Today's result: ${done.s} (${done.g})</button><button class="btn alt" id="replayB">Replay (unranked)</button>`:'<button class="btn hot" id="goB">Play today\'s drive</button>'}<button class="btn alt" id="practB">Practice reps</button><button class="btn alt" id="libraryB">Classic library (${FEATURED_DRIVES.length})</button></div>`;
   $('start').style.display='flex';
   $('qbSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;diff=b.dataset.d;store.set('qbDiff',diff);[...$('qbSeg').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
   const go=$('goB');if(go)go.onclick=()=>startDaily(false);
-  const see=$('seeB');if(see)see.onclick=async()=>{$('start').style.display='none';renderSummary(done,await percentileText('qb',done.s))};
+  const see=$('seeB');if(see)see.onclick=async()=>{DRIVE=DAILY_DRIVE;OFF=DEFAULT_OFF;run={daily:true,library:false,practiceReplay:false,plays:DRIVE.plays};$('start').style.display='none';renderSummary(done,await percentileText('qb',done.s))};
   const rp=$('replayB');if(rp)rp.onclick=()=>startDaily(true);
   $('practB').onclick=startPractice;
+  $('libraryB').onclick=showLibrary;
   if(!P)loadPlay(DRIVE.plays[0]);
 }
-function startDaily(replay){$('start').style.display='none';run={daily:true,idx:0,results:[],plays:DRIVE.plays,practiceReplay:replay};loadPlay(run.plays[0])}
+function showLibrary(){
+  mode='pre';$('panel').style.display='none';
+  $('startCard').innerHTML=`<p class="eyebrow">Classic football moments</p><h2>Step into a legendary play</h2><p class="mute">Choose a historical situation. Your decisions decide the result; these unranked scenarios do not post to leaderboards.</p><div class="library-list">${FEATURED_DRIVES.map(d=>`<button class="library-item" data-classic-id="${esc(d.id)}"><strong>${esc(d.title)}</strong><span>${esc(d.blurb)}</span></button>`).join('')}</div><div class="btns"><button class="btn alt" id="libraryBack">Back to today's game</button></div>`;
+  $('start').style.display='flex';
+  $('libraryBack').onclick=showStart;
+  $('startCard').querySelector('.library-list').onclick=e=>{const b=e.target.closest('[data-classic-id]');if(!b)return;const selected=FEATURED_DRIVES.find(d=>d.id===b.dataset.classicId);if(!selected)throw new Error('The selected football library scenario is unavailable.');startLibrary(selected)};
+}
+function startLibrary(selected){DRIVE=selected;OFF=DRIVE.players||DEFAULT_OFF;DRIVE.plays.forEach((p,i)=>p.n=i);$('start').style.display='none';run={daily:false,library:true,idx:0,results:[],plays:DRIVE.plays};loadPlay(run.plays[0])}
+function startDaily(replay){DRIVE=DAILY_DRIVE;OFF=DEFAULT_OFF;$('start').style.display='none';run={daily:true,idx:0,results:[],plays:DRIVE.plays,practiceReplay:replay};loadPlay(run.plays[0])}
 function startPractice(){$('start').style.display='none';run={daily:false,idx:0,results:[],plays:[]};loadPlay(practicePlay())}
+M.practice=()=>{if(!scene)M.enter();$('panel').style.display='none';startPractice()};
+M.library=()=>{if(!scene)M.enter();$('panel').style.display='none';showLibrary()};
 M.enter=()=>{if(!scene){build();ols.forEach(o=>{o.x0b=()=>o.xi});ols.forEach((o,i)=>o.xi=(i-2)*1.25)}
   $('bug').style.display='flex';$('pitcherTag').style.display='none';$('count').style.display='none';
-  $('howto').innerHTML=`<h3>How to play: Be the QB</h3><ul><li>Each snap opens on the <b>play call</b>: an overhead view of your routes. <kbd>Space</kbd> breaks the huddle and puts you under center.</li><li>At the line, read the safeties: two deep or one? <kbd>Space</kbd> to snap. After the snap <b>your eyes sweep the field on their own</b>, like a real progression. You only see part of it at a time.</li><li>Press a receiver's number, <kbd>1</kbd>–<kbd>5</kbd> (left to right, shown on their tags), to throw. Time slows for a beat: pick <kbd>Q</kbd> Bullet, <kbd>W</kbd> Touch, <kbd>E</kbd> Back shoulder or <kbd>R</kbd> Lead. Wait too long and it's a bullet.</li><li><kbd>T</kbd> throws it away. Hold it too long and the winning rusher gets home.</li><li>Score per snap: Read 40 · Release 25 · Ball 20 · Result 15.</li></ul><p class="mute">Data: play-by-play and coverage charting via nflverse (FTN). Each snap uses the real down, distance, coverage, rusher count, pressure and Caleb's target route. Alignments and the other receivers' routes are reconstructed.</p>`;
+  $('howto').innerHTML=`<h3>How to play: Be the QB</h3><ul><li>Each snap opens on the <b>play call</b>: an overhead view of your routes. <kbd>Space</kbd> breaks the huddle and puts you under center.</li><li>At the line, read the safeties: two deep or one? <kbd>Space</kbd> to snap. After the snap <b>your eyes sweep the field on their own</b>, like a real progression. You only see part of it at a time.</li><li>Press a receiver's number, <kbd>1</kbd>–<kbd>5</kbd> (left to right, shown on their tags), to throw. Time slows for a beat: pick <kbd>Q</kbd> Bullet, <kbd>W</kbd> Touch, <kbd>E</kbd> Back shoulder or <kbd>R</kbd> Lead. Wait too long and it's a bullet.</li><li><kbd>T</kbd> throws it away. Hold it too long and the winning rusher gets home.</li><li>Score per snap: Read 40 · Release 25 · Ball 20 · Result 15.</li></ul><p class="mute">The daily drive uses nflverse play-by-play and FTN charting. Classic library situations and results come from nflverse play-by-play; their coverage and receiver routes are reconstructed for gameplay.</p>`;
   showStart();sizeStage();
 };
 M.exit=()=>{$('start').style.display='none';$('panel').style.display='none';placeUI(false);if(routeG){scene.remove(routeG);routeG=null}$('tags').innerHTML='';tagEls=[];P=null;clearActors();$('vign').style.boxShadow='none';prompt('');$('bug').style.display='none'};
@@ -673,15 +827,15 @@ const DIFF={rookie:{play:0.62,pauseZ:15,win:2.2},pro:{play:0.82,pauseZ:21,win:1.
 let diff=store.get('batDiff','pro');
 let hand=store.get('batHand','R');
 const PZ=1.417,SZB=1.6,SZT=3.45,HALF=0.83,BR=0.121;
-const ARCH=[
- {name:'Flamethrower',hand:'R',desc:'High-90s heater, wipeout sweeper',ars:[{t:'4-Seam Fastball',v:97.5,ivb:17,hb:-8,w:.5},{t:'Sweeper',v:84,ivb:1,hb:15,w:.32},{t:'Changeup',v:88,ivb:7,hb:-13,w:.18}]},
- {name:'Sinkerballer',hand:'R',desc:'Heavy sinker, slider, splitter',ars:[{t:'Sinker',v:94.5,ivb:7,hb:-16,w:.45},{t:'Slider',v:86,ivb:2,hb:6,w:.3},{t:'Splitter',v:87,ivb:2,hb:-9,w:.25}]},
- {name:'Crafty Lefty',hand:'L',desc:'Cutter, curveball, changeup',ars:[{t:'4-Seam Fastball',v:91,ivb:15,hb:8,w:.35},{t:'Cutter',v:87,ivb:8,hb:-3,w:.25},{t:'Curveball',v:78,ivb:-12,hb:-7,w:.2},{t:'Changeup',v:83,ivb:6,hb:14,w:.2}]},
- {name:'Power Lefty',hand:'L',desc:'Rising four-seam, sharp slider',ars:[{t:'4-Seam Fastball',v:96,ivb:18,hb:6,w:.55},{t:'Slider',v:87,ivb:1,hb:-6,w:.3},{t:'Changeup',v:88,ivb:6,hb:13,w:.15}]},
- {name:'Curveball Artist',hand:'R',desc:'12-6 hook, rides the four-seam',ars:[{t:'4-Seam Fastball',v:94,ivb:17,hb:-7,w:.45},{t:'Curveball',v:80,ivb:-15,hb:6,w:.35},{t:'Changeup',v:86,ivb:7,hb:-12,w:.2}]}
-];
+const BASEBALL_CATALOG=(window.POV_BASEBALL_SCENARIOS||[window.POV_BASEBALL_SCENARIO]).filter(s=>s&&s.pitches&&s.pitches.length);
+if(!BASEBALL_CATALOG.length)throw new Error('The baseball scenario catalog is empty or has no pitch data.');
+const BASEBALL_LIBRARY=(window.POV_BASEBALL_LIBRARY||[]).filter(s=>s&&s.lineup&&s.pitches&&s.pitches.length);
+if(!BASEBALL_LIBRARY.length)throw new Error('The featured baseball library is empty or has no playable scenarios.');
+const DAILY_SCENARIO=pickDaily(BASEBALL_CATALOG,TODAY);
+const BASEBALL_PRACTICE_POOL=pickWeekly(BASEBALL_CATALOG,TODAY,7);
+let SCENARIO=DAILY_SCENARIO;
 let scene,cam,ballM,pitcher,bat,batPivot,zoneSvg;
-let st='idle',R=null,ab=null,pitch=null,phT=0,swing=null,daily=false,flyT=0,fly=null;
+let st='idle',R=null,ab=null,pitch=null,phT=0,swing=null,daily=false,flyT=0,fly=null,inningState=null;
 function build(){
   scene=new THREE.Scene();scene.background=new THREE.Color('#9cc4e4');scene.fog=new THREE.Fog('#9cc4e4',300,900);
   cam=new THREE.PerspectiveCamera(28,16/9,0.1,2000);M.cam=cam;scene.add(cam);
@@ -730,26 +884,46 @@ function aimFromScreen(x,y){const r=renderer.domElement.getBoundingClientRect();
 function showAim(){aimRing.visible=true;aimRing.position.set(aimPt.x,aimPt.y,-0.01);const k=swing&&swing.type==='power'?0.2/0.3:1;aimRing.scale.setScalar(k)}
 function zoneVis(){if(zoneLine)zoneLine.opacity=diff==='rookie'?0.95:diff==='pro'?0.6:0.35}
 function setCam(){zoneVis();const s=hand==='R'?-1:1;cam.position.set(s*0.45,4.0,-12);cam.lookAt(s*0.05,3.35,30);batPivot.visible=false;batPivot.position.set(-0.55*(hand==='R'?1:-1)*-1,-0.9,-1.6);batPivot.position.set(hand==='R'?-0.75:0.75,-0.75,-1.7);batPivot.rotation.set(0.35,0,hand==='R'?0.55:-0.55)}
-function pickArch(seedStr){const r=rng(hashStr(seedStr));return ARCH[(r()*ARCH.length)|0]}
-function newAB(isDaily){daily=isDaily;const seed=isDaily?'bat'+TODAY:'bat'+Math.random();R=rng(hashStr(seed+'p'));const arch=pickArch(seed);ab={arch,balls:0,strikes:0,log:[],pts:0,done:false,res:null,seed};$('pitcherTag').innerHTML=`${arch.hand}HP · ${esc(arch.name)} <span style="opacity:.75">(sim)</span> · ${esc(arch.desc)}`;
-  pitcher.g.position.x=arch.hand==='R'?-0.3:0.3;countUI();ready()}
-function countUI(){const bb=Math.min(3,ab.balls),ss=Math.min(2,ab.strikes);$('count').innerHTML=`B ${'●'.repeat(bb)}${'○'.repeat(3-bb)} &nbsp; S ${'●'.repeat(ss)}${'○'.repeat(2-ss)}`}
-function ready(){st='ready';phT=0;ballM.visible=false;$('readout').style.display='none';prompt(`${ab.log.length?'':'Dig in. '}<b>Space</b> or click when you're set`);resetPitcherPose();}
+function newAB(isDaily,selectedScenario=null){
+  SCENARIO=isDaily?DAILY_SCENARIO:selectedScenario||pickRandom(BASEBALL_PRACTICE_POOL);
+  daily=isDaily;
+  const seed=isDaily?'inning:'+TODAY:'practice:'+Math.random();
+  R=rng(hashStr(seed));
+  inningState={outs:0,runs:0,hits:0,walks:0,plateAppearances:0,bases:[null,null,null],events:[],nextBatter:SCENARIO.startingBatter};
+  startAtBat();
+}
+function startAtBat(){
+  const batter=SCENARIO.lineup[inningState.nextBatter];
+  inningState.nextBatter=(inningState.nextBatter+1)%SCENARIO.lineup.length;
+  hand=batter.hand==='S'?(SCENARIO.pitcher.hand==='R'?'L':'R'):batter.hand;
+  ab={batter,balls:0,strikes:0,done:false,res:null};
+  pitcher.g.position.x=SCENARIO.pitcher.hand==='R'?-0.3:0.3;
+  $('pitcherTag').innerHTML=`${esc(SCENARIO.pitcher.name)} · ${SCENARIO.pitcher.hand}HP <span style="opacity:.75">· modeled pitch profile</span>`;
+  setCam();
+  countUI();
+  ready();
+}
+function countUI(){
+  if(!inningState)return;
+  const bb=Math.min(3,ab?ab.balls:0),ss=Math.min(2,ab?ab.strikes:0);
+  const away=SCENARIO.awayScore+(SCENARIO.battingTeam===SCENARIO.awayTeam?inningState.runs:0);
+  const home=SCENARIO.homeScore+(SCENARIO.battingTeam===SCENARIO.homeTeam?inningState.runs:0);
+  const bases=inningState.bases.map((runner,i)=>`<span style="color:${runner?'#ff8b38':'#aab2aa'}">${i+1}B ${runner?'◆':'◇'}</span>`).join(' &nbsp; ');
+  $('count').innerHTML=`<div>${SCENARIO.awayCode} ${away} · ${SCENARIO.homeCode} ${home}</div><div>${SCENARIO.half.toUpperCase()} ${SCENARIO.inning} · ${inningState.outs} OUT</div><div>B ${'●'.repeat(bb)}${'○'.repeat(3-bb)} &nbsp; S ${'●'.repeat(ss)}${'○'.repeat(2-ss)}</div><div>${bases}</div>`;
+}
+function ready(){st='ready';phT=0;ballM.visible=false;$('readout').style.display='none';prompt(`${inningState.plateAppearances?'Now batting: <b>'+esc(ab.batter.name)+'</b>. ':'Dig in. '}<b>Space</b> or click when you're set`);resetPitcherPose();}
 function choosePitch(){
-  const a=ab.arch,b=ab.balls,s=ab.strikes;let ws=a.ars.map(p=>{let w=p.w;const fb=/Fastball|Sinker/.test(p.t);if(b>=2&&b>s&&fb)w*=2.2;if(s===2&&!fb)w*=1.6;return w});const tot=ws.reduce((x,y)=>x+y,0);let r=R()*tot,i=0;while(r>ws[i]){r-=ws[i];i++}
-  const P=a.ars[i];const fb=/Fastball|Sinker|Cutter/.test(P.t);
-  const zoneP=b===3?0.8:s===2&&b<2?0.32:b>s?0.66:0.52;
-  const mir=a.hand==='R'?1:-1;let tx,ty;
-  if(R()<zoneP){tx=(R()*2-1)*0.72;ty=1.75+R()*1.55}
-  else{const glove=Math.sign(P.hb||1)*mir*-1||1;if(fb){if(R()<0.6){tx=(R()*2-1)*0.7;ty=3.65+R()*0.5}else{tx=(R()<.5?-1:1)*(0.98+R()*0.35);ty=2+R()*1.3}}else{tx=(P.hb>0?1:-1)*(0.6+R()*0.7);ty=0.9+R()*0.6;if(R()<0.4){tx=(R()*2-1)*0.5;ty=1.0+R()*0.45}}}
-  const x0=a.hand==='R'?-1.9:1.9,y0=5.9,z0=54;const vAvg=P.v*0.955*1.4667;const T=(z0-PZ)/vAvg;
+  const sample=SCENARIO.pitches[(R()*SCENARIO.pitches.length)|0];
+  const P={t:sample.type,v:sample.speed,hb:sample.hb,ivb:sample.ivb};
+  const tx=clamp(sample.x,-1.8,1.8),ty=clamp(sample.y,0.2,5.1);
+  const x0=SCENARIO.pitcher.hand==='R'?-1.9:1.9,y0=5.9,z0=54;const vAvg=P.v*0.955*1.4667;const T=(z0-PZ)/vAvg;
   const hbx=P.hb/12;const ax=2*hbx/(T*T);const ay=-32.174+2*(P.ivb/12)/(T*T);
   const vx=(tx-x0-0.5*ax*T*T)/T,vy=(ty-y0-0.5*ay*T*T)/T;
-  return{type:P.t,mph:Math.round(P.v+R()*1.2-0.6),x0,y0,z0,vx,vy,ax,ay,vAvg,T,tx,ty,el:0};
+  return{type:P.t,mph:Math.round(P.v),spin:sample.spin,hb:P.hb,ivb:P.ivb,x0,y0,z0,vx,vy,ax,ay,vAvg,T,tx,ty,el:0};
 }
 function posAt(p,tt){return{x:p.x0+p.vx*tt+0.5*p.ax*tt*tt,y:p.y0+p.vy*tt+0.5*p.ay*tt*tt,z:p.z0-p.vAvg*tt}}
 function resetPitcherPose(){const p=pitcher;p.legL.rotation.x=0;p.legR.rotation.x=0;p.armL.rotation.x=0;p.armR.rotation.x=0;p.armR.rotation.z=0;p.g.position.z=59}
-function windupPose(u){const p=pitcher;const throwArm=ab.arch.hand==='R'?p.armR:p.armL;const kick=ab.arch.hand==='R'?p.legL:p.legR;
+function windupPose(u){const p=pitcher;const throwArm=SCENARIO.pitcher.hand==='R'?p.armR:p.armL;const kick=SCENARIO.pitcher.hand==='R'?p.legL:p.legR;
   if(u<0.45){kick.rotation.x=-1.4*Math.sin(u/0.45*Math.PI/2);throwArm.rotation.x=0.8*u/0.45}else if(u<0.85){const k=(u-0.45)/0.4;kick.rotation.x=-1.4*(1-k);throwArm.rotation.x=0.8+2.2*k;p.g.position.z=59-2.5*k}else{const k=(u-0.85)/0.15;throwArm.rotation.x=3-4.2*k;p.g.position.z=56.5}}
 function startPitch(){if(st!=='ready')return;st='windup';phT=0;ballM.quaternion.identity();prompt('');pitch=choosePitch()}
 function zoneDraw(aim,ballPt){
@@ -810,10 +984,8 @@ function typeUI(on){let el=$('typeBtns');if(!el){el=document.createElement('div'
 function pickType(t){if(st!=='type')return;swing.type=t;showAim();typeUI(false);st='flight';prompt('')}
 function step(dt){
   if(ballM.visible&&pitch&&['flight','decide','aim','type'].includes(st)){
-    const axis=/Curveball/.test(pitch.type)?new THREE.Vector3(0.7,0.25,0.65)
-      :/Slider|Sweeper|Cutter/.test(pitch.type)?new THREE.Vector3(0.35,0.25,0.9)
-      :new THREE.Vector3(1,0.12,0.18);
-    const rate=/Curveball/.test(pitch.type)?13:/Slider|Sweeper|Cutter/.test(pitch.type)?15:19;
+    const axis=new THREE.Vector3(clamp(pitch.hb/24,-1,1),clamp(pitch.ivb/24,-1,1),0.45).normalize();
+    const rate=pitch.spin?clamp(pitch.spin/150,8,19):14;
     ballM.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis.normalize(),rate*dt));
   }
   if(st==='windup'){phT+=dt*Math.max(0.75,DIFF[diff].play);windupPose(Math.min(1,phT/1.5));if(phT>=1.5){st='flight';pitch.el=0;pitch.paused=false;ballM.visible=true}}
@@ -827,75 +999,155 @@ function step(dt){
   if(st==='type'){phT+=dt;if(phT>=1.6)pickType('contact')}
   if(st==='fly'){flyT+=dt;const f=fly;const u=Math.min(1,flyT/f.T);const d=f.dist*u;ballM.position.set(Math.sin(f.spray)*d,3+f.hmax*4*u*(1-u)*(f.la>0?1:0.1),Math.cos(f.spray)*d);if(flyT>f.T+0.6)afterPitch()}
   if(st==='after'){phT+=dt;if(phT>1.6)afterPitch()}
+  if(st==='between'){phT+=dt;if(phT>1.25){if(inningState.outs>=3)inningSummary();else startAtBat()}}
 }
 function inZone(p){return Math.abs(p.x)<=HALF+BR&&p.y>=SZB-BR&&p.y<=SZT+BR}
 function resolve(fin){
   const strike=inZone(fin);let ev=null,txt='',kind='';ballM.position.set(fin.x,fin.y,PZ);ballM.visible=true;crossMark.visible=true;crossMark.position.set(fin.x,fin.y,-0.02);
   
   if(!swing||!swing.type){
-    if(strike){ab.strikes++;txt='Called strike';kind='cs';ab.pts-=5}else{ab.balls++;txt='Ball';kind='ball';ab.pts+=15}
+    if(strike){ab.strikes++;txt='Called strike';kind='cs'}else{ab.balls++;txt='Ball';kind='ball'}
     return afterCall(txt,kind,'');
   }
   const pw=swing.type==='power';const sweet=pw?0.2:0.3,outer=pw?0.55:0.78;const dx=swing.aim.x-fin.x,dy=swing.aim.y-fin.y,e=Math.hypot(dx,dy);
-  if(e>outer){ab.strikes++;ab.pts+=strike?-5:-10;return afterCall('Swing and a miss','whiff',`Missed by ${(e*12).toFixed(1)} in.`)}
+  if(e>outer){ab.strikes++;return afterCall('Swing and a miss','whiff',`Missed by ${(e*12).toFixed(1)} in.`)}
   const q=e<=sweet?1:1-(e-sweet)/(outer-sweet)*0.85;
   const EV=Math.round(pw?70+42*q:68+32*q);let LA=Math.round((pw?26:12)-dy*70);const spray=dx*80*(hand==='R'?1:-1);
-  if(Math.abs(spray)>45){if(ab.strikes<2)ab.strikes++;ab.pts+=strike?5:0;return afterCall('Foul ball','foul',`${EV} mph off the bat`)}
+  if(Math.abs(spray)>45){if(ab.strikes<2)ab.strikes++;return afterCall('Foul ball','foul',`${EV} mph off the bat`)}
   const dist=Math.round(Math.max(30,EV*EV*Math.sin(2*clamp(LA,1,60)*Math.PI/180)/22.8));
   let res;
   if(LA<8)res=EV>=100&&LA>-12?'Single':'Groundout';
   else if(LA<24)res=EV>=92?(EV>=102&&Math.abs(spray)>22?'Double':'Single'):(q>0.55?'Single':'Lineout');
   else if(LA<45)res=dist>=395&&Math.abs(spray)<44?'HOME RUN':dist>=352?'Double':'Flyout';
   else res='Popout';
-  const pts={'HOME RUN':100,Double:70,Single:50}[res]??(EV>=95?20:5);ab.pts+=pts+Math.max(0,EV-90);
   ab.res={res,EV,LA,dist};ab.done=true;
   fly={spray:spray*Math.PI/180,dist:LA<8?Math.min(dist,140):dist,la:LA,hmax:LA<8?1:Math.max(8,dist*Math.tan(LA*Math.PI/180)/4),T:clamp(dist/120,1.2,4)};
   st='fly';flyT=0;
   showReadout(res,`${EV} mph · ${LA}° · ${LA<8?'on the ground':LA>=45?'popped up':dist+' ft'}`);
-  ab.log.push(res==='HOME RUN'?'💣':['Double','Single'].includes(res)?'💥':'🧤');
 }
 function afterCall(txt,kind,sub){
-  ab.log.push({cs:'🔴',ball:'⚪',whiff:'💨',foul:'🟡'}[kind]);
   showReadout(txt,`${pitch.mph} mph ${pitch.type}${sub?' · '+sub:''}`);
-  if(ab.strikes>=3){ab.done=true;ab.res={res:kind==='cs'?'Strikeout looking':'Strikeout swinging'};ab.log.push('❌')}
-  else if(ab.balls>=4){ab.done=true;ab.res={res:'Walk'};ab.pts+=40;ab.log.push('🚶')}
+  if(ab.strikes>=3){ab.done=true;ab.res={res:kind==='cs'?'Strikeout looking':'Strikeout swinging'}}
+  else if(ab.balls>=4){ab.done=true;ab.res={res:'Walk'}}
   countUI();st='after';phT=0;ballM.visible=true;
 }
 function showReadout(a,b){$('readout').innerHTML=`${esc(a)}<small>${esc(b)}</small>`;$('readout').style.display='block'}
-function afterPitch(){swing=null;aimRing.visible=false;crossMark.visible=false;batPivot.rotation.set(0.35,0,hand==='R'?0.55:-0.55);$('zone').style.display='none';$('readout').style.display='none';if(ab.done){abSummary();return}ready()}
-async function abSummary(){st='done';const r=ab.res;const line=r.EV?`${r.res} · ${r.EV} mph${r.LA>=8&&r.LA<45?` · ${r.dist} ft`:''}`:r.res;const score=Math.max(0,Math.round(ab.pts));const em=ab.log.join('');
-  const rec={s:score,line,em,arch:ab.arch.name,diff,hand};
-  if(daily&&!M.replay){store.set('bat:'+TODAY,rec);bumpStreak();await saveScore('bat',{s:score,line})}
-  const pct=daily?await percentileText('bat',score):'';showSummary(rec,pct,daily);refreshBoard()}
+function afterPitch(){swing=null;aimRing.visible=false;crossMark.visible=false;batPivot.rotation.set(0.35,0,hand==='R'?0.55:-0.55);$('zone').style.display='none';$('readout').style.display='none';if(ab.done){finishPlateAppearance();return}ready()}
+function finishPlateAppearance(){
+  const result=ab.res.res,batter=ab.batter,bases=inningState.bases;
+  const runsBefore=inningState.runs;
+  let outsOnPlay=0,detail=result;
+  if(result==='Walk'){
+    inningState.walks++;
+    if(bases[0]){
+      if(bases[1]){if(bases[2])inningState.runs++;bases[2]=bases[1]}
+      bases[1]=bases[0];
+    }
+    bases[0]=batter;
+  }else if(['Single','Double','HOME RUN'].includes(result)){
+    inningState.hits++;
+    const old=bases.slice(),next=[null,null,null];
+    if(result==='HOME RUN'){
+      inningState.runs+=1+old.filter(Boolean).length;
+    }else if(result==='Double'){
+      next[1]=batter;
+      if(old[2])inningState.runs++;
+      if(old[1])inningState.runs++;
+      if(old[0]){
+        if(inningState.outs===2&&R()<0.5)inningState.runs++;
+        else next[2]=old[0];
+      }
+    }else{
+      next[0]=batter;
+      if(old[2])inningState.runs++;
+      if(old[1]){
+        if(inningState.outs===2||R()<0.55)inningState.runs++;
+        else next[2]=old[1];
+      }
+      if(old[0]){
+        if(inningState.outs===2&&R()<0.35)inningState.runs++;
+        else if(next[2])next[1]=old[0];
+        else next[2]=old[0];
+      }
+    }
+    inningState.bases=next;
+  }else{
+    outsOnPlay=1;
+    if(result==='Groundout'&&bases[0]&&inningState.outs<2&&R()<0.35){
+      outsOnPlay=2;bases[0]=null;detail='Groundout · double play';
+    }else if(result==='Flyout'&&bases[2]&&inningState.outs<2&&R()<0.5){
+      inningState.runs++;bases[2]=null;detail='Flyout · sacrifice fly';
+    }
+    inningState.outs=Math.min(3,inningState.outs+outsOnPlay);
+  }
+  const runsScored=inningState.runs-runsBefore;
+  const icon=result==='HOME RUN'?'💣':result==='Double'||result==='Single'?'💥':result==='Walk'?'🚶':result.startsWith('Strikeout')?'❌':'🧤';
+  inningState.events.push({batter:batter.name,result,icon,runs:runsScored});
+  inningState.plateAppearances++;
+  countUI();
+  const runText=runsScored?` · ${runsScored} run${runsScored===1?'':'s'} scored`:'';
+  const outText=outsOnPlay?` · ${outsOnPlay} out${outsOnPlay===1?'':'s'}`:'';
+  showReadout(detail,`${batter.name}${runText}${outText}`);
+  st='between';phT=0;
+}
+function inningSummary(){
+  st='done';
+  const left=inningState.bases.filter(Boolean).length;
+  const line=`${inningState.runs} R · ${inningState.hits} H · ${inningState.walks} BB · ${left} LOB`;
+  const em=inningState.events.map(e=>e.icon).join('');
+  const rec={s:inningState.runs,line,em,diff,runs:inningState.runs,hits:inningState.hits,walks:inningState.walks,left};
+  const isDaily=daily&&!M.replay;
+  if(isDaily){store.set('batInning:'+TODAY,rec);bumpStreak()}
+  const finish=async()=>{
+    if(isDaily)await saveScore('inning',{s:rec.s,line:rec.line});
+    const pct=isDaily?await percentileText('inning',rec.s):'';
+    showSummary(rec,pct,isDaily);
+    refreshBoard();
+  };
+  finish();
+}
 function showSummary(rec,pct,isDaily){
-  const share=`POV · Step In · ${prettyDay}\nvs ${rec.arch} (sim)\n${rec.em}\n${rec.line} · ${rec.s} pts\n${pct?pct+'\n':''}${DIFFS[rec.diff]} difficulty`;
-  $('panelCard').innerHTML=`<p class="mute">${isDaily?"Today's at-bat":'Practice at-bat'} · ${DIFFS[rec.diff]}</p><h2>${esc(rec.line)}</h2><div class="big">${rec.s}<small style="font-size:26px"> pts</small></div><p style="font-size:30px;letter-spacing:4px;margin:8px 0">${rec.em}</p>${pct?`<p><b>${esc(pct)}</b></p>`:''}
-   <p class="mute">⚪ ball taken · 🔴 called strike · 💨 whiff · 🟡 foul · 💥 hit · 💣 homer · 🧤 out in play</p>
-   <div class="share">${esc(share)}</div>${isDaily?postBlock():''}<div class="btns">${isDaily?'<button class="btn hot" id="copyB2">Copy result</button>':''}<button class="btn ${isDaily?'alt':'hot'}" id="againB">${isDaily?'Unlimited at-bats':'Another at-bat'}</button><button class="btn alt" id="menuB">Menu</button></div>`;
+  const awayScore=SCENARIO.awayScore+(SCENARIO.battingTeam===SCENARIO.awayTeam?rec.runs:0);
+  const homeScore=SCENARIO.homeScore+(SCENARIO.battingTeam===SCENARIO.homeTeam?rec.runs:0);
+  const gameLine=`${SCENARIO.awayCode} ${awayScore} · ${SCENARIO.homeCode} ${homeScore}`;
+  const scenarioLine=`${SCENARIO.battingTeam} · ${SCENARIO.half} ${SCENARIO.inning} · ${SCENARIO.gameDate}`;
+  const share=`POV · Step In · ${prettyDay}\n${scenarioLine}\n${rec.em}\n${rec.line}\n${gameLine}\n${pct?pct+'\n':''}${DIFFS[rec.diff]} difficulty`;
+  $('panelCard').innerHTML=`<p class="mute">${isDaily?"Today's half-inning":SCENARIO.featureTitle?esc(SCENARIO.featureTitle):'Practice half-inning'} · ${esc(scenarioLine)}</p><h2>${rec.runs} run${rec.runs===1?'':'s'} · 3 outs</h2><div class="big">${rec.runs}<small style="font-size:26px"> runs</small></div><p>${esc(rec.line)}</p><p style="font-size:30px;letter-spacing:4px;margin:8px 0">${rec.em}</p>${pct?`<p><b>${esc(pct)}</b></p>`:''}
+   <p class="mute">${esc(gameLine)} · ${esc(SCENARIO.venue)}<br>Retrosheet game context; pitch traits are modeled. Your decisions determined the outcomes.${!isDaily&&SCENARIO.featureTitle?' This classic library run is unranked.':''}</p>
+   <div class="share">${esc(share)}</div>${isDaily?postBlock():''}<div class="btns">${isDaily?'<button class="btn hot" id="copyB2">Copy result</button>':''}<button class="btn ${isDaily?'alt':'hot'}" id="againB">${isDaily?'Practice half-inning':'Another half-inning'}</button><button class="btn alt" id="menuB">Menu</button></div>`;
   $('panel').style.display='flex';
   const c=$('copyB2');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(share);c.textContent='Copied ✔'}catch(e){c.textContent='Select the text above to copy'}};
-  if(isDaily)wirePost('bat',rec);
+  if(isDaily)wirePost('inning',rec);
   $('againB').onclick=()=>{$('panel').style.display='none';newAB(false)};$('menuB').onclick=()=>{$('panel').style.display='none';showStart()};
 }
-function showStart(){st='idle';const done=store.get('bat:'+TODAY,null);const arch=pickArch('bat'+TODAY);
-  $('startCard').innerHTML=`<p class="mute">Daily at-bat · ${prettyDay}</p><h2>Step in vs. the ${esc(arch.name)}</h2><p>One full at-bat. See the pitch out of the hand, then the game freezes: swing or take. If you swing, put the ring where it will cross the zone and pick contact or power. Strike out and you're done.</p>
+function showStart(){SCENARIO=DAILY_SCENARIO;st='idle';const done=store.get('batInning:'+TODAY,null);const first=SCENARIO.lineup[SCENARIO.startingBatter];const scoreLine=`${SCENARIO.awayCode} ${SCENARIO.awayScore} · ${SCENARIO.homeCode} ${SCENARIO.homeScore}`;
+  $('startCard').innerHTML=`<p class="mute">Daily half-inning · ${prettyDay}</p><h2>${esc(SCENARIO.battingTeam)} at the plate</h2><p>${esc(SCENARIO.half)} ${SCENARIO.inning}, ${esc(SCENARIO.gameDate)} · ${esc(scoreLine)} at ${esc(SCENARIO.venue)}. Start as ${esc(first.name)} against ${esc(SCENARIO.pitcher.name)}. Try to get runners on and bring them home before three outs.</p>
+   <p class="mute">Historical game situation and batting order. The ${SCENARIO.pitches.length} pitch samples use modeled type, speed, movement, spin, and location—not Statcast tracking. Your decisions determine the outcomes.</p>
    <h3>Difficulty</h3><div class="seg" id="batSeg">${Object.entries(DIFFS).map(([k,v])=>`<button data-d="${k}" aria-pressed="${k===diff}">${v}</button>`).join('')}</div>
    <p class="mute">Rookie: slowed pitch, freeze late, 2.2 s to decide. Pro: faster, earlier freeze. All-Pro: real big-league speed, freeze at 25 ft, 0.85 s to decide.</p>
-   <h3>Bats</h3><div class="seg" id="handSeg"><button data-h="R" aria-pressed="${hand==='R'}">Right</button><button data-h="L" aria-pressed="${hand==='L'}">Left</button></div>
-   <div class="btns">${done?`<button class="btn hot" id="seeB2">Today's result: ${esc(done.line)}</button><button class="btn alt" id="replayB2">Replay (unranked)</button>`:'<button class="btn hot" id="goB2">Play today\'s at-bat</button>'}<button class="btn alt" id="unlB">Unlimited at-bats</button></div>
-   <p class="mute">Pitchers are simulated for now, with realistic velocity and movement profiles. Real Statcast at-bats are next.</p>`;
+   <div class="btns">${done?`<button class="btn hot" id="seeB2">Today's result: ${done.s} runs</button><button class="btn alt" id="replayB2">Replay scenario</button>`:'<button class="btn hot" id="goB2">Play today half-inning</button>'}<button class="btn alt" id="unlB">Practice half-inning</button><button class="btn alt" id="libraryBatB">Classic library (${BASEBALL_LIBRARY.length})</button></div>
+   <p class="mute">Historical scenario: ${esc(SCENARIO.awayTeam)} at ${esc(SCENARIO.homeTeam)}, ${esc(SCENARIO.gameDate)}. The same setup is shared by everyone playing today.</p>`;
   $('start').style.display='flex';
   $('batSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;diff=b.dataset.d;store.set('batDiff',diff);zoneVis();[...$('batSeg').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
-  $('handSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;hand=b.dataset.h;store.set('batHand',hand);[...$('handSeg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));setCam()};
   const go=$('goB2');if(go)go.onclick=()=>{M.replay=false;$('start').style.display='none';setCam();newAB(true)};
   const rp=$('replayB2');if(rp)rp.onclick=()=>{M.replay=true;$('start').style.display='none';setCam();newAB(true)};
-  const see=$('seeB2');if(see)see.onclick=async()=>{$('start').style.display='none';showSummary(done,await percentileText('bat',done.s),true)};
+  const see=$('seeB2');if(see)see.onclick=async()=>{$('start').style.display='none';showSummary(done,await percentileText('inning',done.s),true)};
   $('unlB').onclick=()=>{$('start').style.display='none';setCam();newAB(false)};
+  $('libraryBatB').onclick=showBaseballLibrary;
+}
+function showBaseballLibrary(){
+  st='idle';$('panel').style.display='none';
+  $('startCard').innerHTML=`<p class="eyebrow">Classic baseball moments</p><h2>Step into a memorable inning</h2><p class="mute">Play a historical postseason half-inning. Pitch traits are modeled, your decisions determine the outcomes, and library runs are unranked.</p><div class="library-list">${BASEBALL_LIBRARY.map(s=>`<button class="library-item" data-classic-id="${esc(s.id)}"><strong>${esc(s.featureTitle)}</strong><span>${esc(s.featureBlurb)} · ${esc(s.awayTeam)} at ${esc(s.homeTeam)}</span></button>`).join('')}</div><div class="btns"><button class="btn alt" id="libraryBatBack">Back to today's game</button></div>`;
+  $('start').style.display='flex';
+  $('libraryBatBack').onclick=showStart;
+  $('startCard').querySelector('.library-list').onclick=e=>{const b=e.target.closest('[data-classic-id]');if(!b)return;const selected=BASEBALL_LIBRARY.find(s=>s.id===b.dataset.classicId);if(!selected)throw new Error('The selected baseball library scenario is unavailable.');M.replay=false;$('start').style.display='none';setCam();newAB(false,selected)};
 }
 M.enter=()=>{if(!scene)build();setCam();$('pitcherTag').style.display='block';$('count').style.display='block';$('pitcherTag').innerHTML='';$('count').innerHTML='';
-  $('howto').innerHTML=`<h3>How to play: Step In</h3><ul><li><kbd>Space</kbd> or click when you're set. Watch the windup and pick up the ball out of the hand.</li><li>The pitch freezes in mid-air: <kbd>Space</kbd> to <b>swing</b>, <kbd>T</kbd> to <b>take</b>. Run out of time and you take.</li><li>Swing: move the orange ring on the strike zone to where you think it will cross, then click. Breaking balls keep moving after the freeze. The ball you see is exactly where it's scored: a red ring marks where it crossed.</li><li>Then <kbd>1</kbd> Contact (bigger sweet spot, line drives) or <kbd>2</kbd> Power (smaller sweet spot, launch angle).</li><li>Aim under the ball and you pop it up. Aim over it and you roll over. Too far ahead or behind and it goes foul.</li></ul>`;
+  $('howto').innerHTML=`<h3>How to play: Step In</h3><ul><li>Play a full half-inning: work through the batting order and keep going until you make three outs.</li><li><kbd>Space</kbd> or click when you're set. Watch the windup and pick up the ball out of the hand.</li><li>The pitch freezes in mid-air: <kbd>Space</kbd> to <b>swing</b>, <kbd>T</kbd> to <b>take</b>. Run out of time and you take.</li><li>Swing: move the orange ring on the strike zone to where you think it will cross, then click. Breaking balls keep moving after the freeze. The ball you see is exactly where it's scored: a red ring marks where it crossed.</li><li>Then <kbd>1</kbd> Contact (bigger sweet spot, line drives) or <kbd>2</kbd> Power (smaller sweet spot, launch angle).</li><li>Hits and walks move runners; runs count on the board. Aim under the ball and you pop it up. Aim over it and you roll over.</li></ul>`;
   showStart();sizeStage()};
-M.exit=()=>{$('start').style.display='none';$('panel').style.display='none';decideUI(false);typeUI(false);$('zone').style.display='none';$('readout').style.display='none';$('pitcherTag').style.display='none';$('count').style.display='none';prompt('');st='idle'};
+M.practice=()=>{if(!scene)M.enter();$('panel').style.display='none';$('start').style.display='none';M.replay=false;setCam();newAB(false)};
+M.library=()=>{if(!scene)M.enter();$('panel').style.display='none';showBaseballLibrary()};
+M.exit=()=>{$('start').style.display='none';$('panel').style.display='none';decideUI(false);typeUI(false);$('zone').style.display='none';$('readout').style.display='none';$('pitcherTag').style.display='none';$('count').style.display='none';prompt('');st='idle';inningState=null};
 M.update=dt=>step(dt);
 M.render=()=>renderer.render(scene,cam);
 M.key=e=>{if($('start').style.display==='flex')return;if($('panel').style.display==='flex')return;
@@ -906,24 +1158,73 @@ M.key=e=>{if($('start').style.display==='flex')return;if($('panel').style.displa
 M.click=(x,y)=>{if(st==='ready')return startPitch();if(st==='aim'){const a=aimFromScreen(x,y);if(a){aimPt=a;showAim()}lockAim()}};
 M.move=(x,y)=>{if(st!=='aim')return;const a=aimFromScreen(x,y);if(a){aimPt=a;showAim()}};
 $('swingB').onclick=e=>{e.stopPropagation();decide(true)};$('takeB').onclick=e=>{e.stopPropagation();decide(false)};
-M.snapState=()=>({diff,hand});M.dbg=()=>({st,balls:ab&&ab.balls,strikes:ab&&ab.strikes,z:pitch?posAt(pitch,pitch.el).z:null});
+M.snapState=()=>({diff,hand});M.dbg=()=>({st,balls:ab&&ab.balls,strikes:ab&&ab.strikes,outs:inningState&&inningState.outs,runs:inningState&&inningState.runs,bases:inningState&&inningState.bases.map(Boolean),z:pitch?posAt(pitch,pitch.el).z:null});
 return M;
 })();
 function prompt(h){$('prompt').innerHTML=h}
 
 /* ================= shell ================= */
-let ACTIVE=null;
-function setTab(m){if(ACTIVE===m)return;if(ACTIVE)ACTIVE.exit();ACTIVE=m;$('tabQB').setAttribute('aria-selected',m===QB);$('tabBat').setAttribute('aria-selected',m===BAT);m.enter();refreshBoard();try{location.hash=m===QB?'qb':'bat'}catch(e){}}
-$('tabQB').onclick=()=>setTab(QB);$('tabBat').onclick=()=>setTab(BAT);
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;ACTIVE&&ACTIVE.key(e)});
+let ACTIVE=null,CURRENT_VIEW='home',BOARD_MODE='qb';
+function showView(view,syncHash=true){
+  CURRENT_VIEW=view;
+  $('homeView').hidden=view!=='home';
+  $('gameView').hidden=view!=='games';
+  $('leaderboardView').hidden=view!=='leaderboards';
+  $('navHome').setAttribute('aria-current',view==='home'?'page':'false');
+  $('navLeaderboard').setAttribute('aria-current',view==='leaderboards'?'page':'false');
+  $('tabQB').setAttribute('aria-current',view==='games'&&ACTIVE===QB?'page':'false');
+  $('tabBat').setAttribute('aria-current',view==='games'&&ACTIVE===BAT?'page':'false');
+  if(view==='games'){sizeStage();requestAnimationFrame(sizeStage)}
+  if(view==='leaderboards')refreshBoard();
+  if(syncHash)try{location.hash=view==='home'?'home':view==='leaderboards'?'leaderboards':ACTIVE===BAT?'bat':'qb'}catch(e){}
+}
+function setTab(m,syncHash=true){
+  const changed=ACTIVE!==m;
+  if(changed){if(ACTIVE)ACTIVE.exit();ACTIVE=m}
+  const isQB=m===QB;
+  $('gameHeading').textContent=isQB?'Be the QB':'Step In';
+  $('gameSubheading').textContent=isQB?'Read the defense and make the throw.':'Play the full half-inning and bring your runners home.';
+  BOARD_MODE=isQB?'qb':'inning';
+  showView('games',false);
+  if(changed)m.enter();
+  refreshBoard(BOARD_MODE);
+  if(syncHash)try{location.hash=isQB?'qb':'bat'}catch(e){}
+}
+$('navHome').onclick=()=>showView('home');
+$('brandHome').onclick=e=>{e.preventDefault();showView('home')};
+$('navLeaderboard').onclick=()=>showView('leaderboards');
+$('tabQB').onclick=()=>setTab(QB);
+$('tabBat').onclick=()=>setTab(BAT);
+$('homePlayQB').onclick=$('cardPlayQB').onclick=()=>setTab(QB);
+$('homePlayBat').onclick=$('cardPlayBat').onclick=()=>setTab(BAT);
+$('cardPracticeQB').onclick=()=>{setTab(QB);QB.practice()};
+$('cardPracticeBat').onclick=()=>{setTab(BAT);BAT.practice()};
+$('cardLibraryQB').onclick=()=>{setTab(QB);QB.library()};
+$('cardLibraryBat').onclick=()=>{setTab(BAT);BAT.library()};
+$('homeBoards').onclick=()=>showView('leaderboards');
+$('gameHome').onclick=()=>showView('home');
+$('boardQB').onclick=()=>refreshBoard('qb');
+$('boardBat').onclick=()=>refreshBoard('inning');
+addEventListener('keydown',e=>{if(CURRENT_VIEW!=='games'||e.target.closest&&e.target.closest('input,textarea'))return;ACTIVE&&ACTIVE.key(e)});
 renderer.domElement.addEventListener('pointermove',e=>{const r=renderer.domElement.getBoundingClientRect();ACTIVE&&ACTIVE.move&&ACTIVE.move(e.clientX-r.left,e.clientY-r.top)});
 renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();ACTIVE&&ACTIVE.click(e.clientX-r.left,e.clientY-r.top)});
 new ResizeObserver(sizeStage).observe(stage);
 let last=performance.now();
-function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(ACTIVE){ACTIVE.update(dt);ACTIVE.render()}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(ACTIVE&&CURRENT_VIEW==='games'){ACTIVE.update(dt);ACTIVE.render()}requestAnimationFrame(loop)}
 window.__POV={QB,BAT,step:(dt)=>{ACTIVE.update(dt);ACTIVE.render()}};
 showStreak();
-setTab(location.hash==='#bat'?BAT:QB);
+function syncFromHash(){
+  const hash=location.hash.slice(1);
+  if(hash==='qb'){setTab(QB,false);return}
+  if(hash==='bat'){setTab(BAT,false);return}
+  if(hash==='leaderboards'){showView('leaderboards',false);return}
+  showView('home',false);
+}
+addEventListener('hashchange',syncFromHash);
+const initialHash=location.hash.slice(1);
+setTab(initialHash==='bat'?BAT:QB,false);
+if(initialHash==='leaderboards')showView('leaderboards',false);
+else if(initialHash!=='qb'&&initialHash!=='bat')showView('home',false);
 requestAnimationFrame(loop);
 initCaps();
 }
