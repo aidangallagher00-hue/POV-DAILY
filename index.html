@@ -28,6 +28,7 @@ main{max-width:1320px;margin:0 auto;padding:16px}
 .ov{position:absolute;pointer-events:none}
 #tags{inset:0}
 .tagp{position:absolute;transform:translate(-50%,-100%);background:rgba(10,18,40,.82);color:#fff;font:700 13px "Barlow Condensed",sans-serif;padding:2px 7px;border-radius:6px;white-space:nowrap;border-bottom:2px solid var(--pylon)}
+.tagp.focus{background:var(--pylon);color:#111;border-bottom-color:#fff;box-shadow:0 0 14px rgba(255,106,19,.75);transform:translate(-50%,-100%) scale(1.12)}
 .tagp.hide{display:none}
 .tagp b{background:var(--pylon);color:#111;border-radius:4px;padding:0 5px;margin-right:5px}
 .tagp i{font-style:normal;opacity:.8;margin-left:5px;font-weight:500}
@@ -235,7 +236,7 @@ const DRIVE={
 DRIVE.plays.forEach((p,i)=>p.n=i);
 const COVNAME={COVER_0:'Cover 0 (all-out man, no deep safety)',COVER_1:'Cover 1 (man, one deep safety)',COVER_2:'Cover 2 (two deep halves, corners sit in the flats)',COVER_3:'Cover 3 (three deep, four under)',COVER_4:'Cover 4 (quarters)',COVER_6:'Cover 6 (quarters to one side, Cover 2 to the other)'};
 
-const DIFF={rookie:{pan:6.2,sack:1.3,tags:'all',speed:0.85,coverage:0.7},pro:{pan:5.0,sack:1.0,tags:'all',speed:1,coverage:0.84},allpro:{pan:4.2,sack:0.9,tags:'pre',speed:1,coverage:0.94}};
+const DIFF={rookie:{pan:7.0,sack:1.3,tags:'all',speed:0.85,coverage:0.7},pro:{pan:6.0,sack:1.0,tags:'all',speed:1,coverage:0.84},allpro:{pan:5.0,sack:0.9,tags:'pre',speed:1,coverage:0.94}};
 let diff=store.get('qbDiff','pro');
 let scene,cam,fieldG,ballMesh,trail;
 let mode='idle';          // idle|pre|live|choose|air|yac|dead
@@ -418,7 +419,7 @@ function recDelayed(r,lag){return r.mode==='route'?trackAt(r,t-lag):{x:r.x,z:r.z
 function step(dtReal){
   if(mode==='pre'||mode==='idle'||mode==='aerial'){idleAnim(dtReal);return}
   let sdt=dtReal*DIFF[diff].speed;
-  if(mode==='choose'){sdt*=0.12;chooseT+=dtReal;const lim=1.6;$('placeBar').firstChild.style.width=(100*(1-chooseT/lim))+'%';if(chooseT>=lim)doThrow('bullet')}
+  if(mode==='choose'){sdt*=0.12;chooseT+=dtReal;const lim=2.2;$('placeBar').firstChild.style.width=(100*(1-chooseT/lim))+'%';if(chooseT>=lim)doThrow('bullet')}
   if(mode==='dead'){deadT+=dtReal;sdt*=0.6;if(deadT>1.4&&!$('panel').style.display.includes('flex'))showSnapResult();}
   t+=sdt;
   if(!ball&&mode!=='dead')qbPos.z=qbZ(t);
@@ -622,7 +623,9 @@ function placeAll(dt=0){
   // tags
   const rect=renderer.domElement.getBoundingClientRect();
   const showTags=DIFF[diff].tags==='all'||mode==='pre'||mode==='aerial';
-  recs.forEach((r,i)=>{const el=tagEls[i];if(!el)return;if(!showTags||r.d.r==='BLOCK'&&mode!=='pre'&&mode!=='aerial'||mode==='dead'||mode==='yac'||ball){el.classList.add('hide');return}el.querySelector('.rt').style.display=mode==='aerial'?'':'none';const v=new THREE.Vector3(-r.x,2.45,r.z).project(cam);if(v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05){el.classList.add('hide');return}el.classList.remove('hide');el.style.left=((v.x+1)/2*rect.width)+'px';el.style.top=((1-v.y)/2*rect.height)+'px'});
+  let focusRec=mode==='choose'?chosen:null,focusDist=Infinity;
+  if(mode==='live')recs.forEach(r=>{if(r.d.r==='BLOCK')return;const v=new THREE.Vector3(-r.x,2.45,r.z).project(cam);if(v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05)return;const d=Math.hypot(v.x,v.y);if(d<focusDist){focusDist=d;focusRec=r}});
+  recs.forEach((r,i)=>{const el=tagEls[i];if(!el)return;const focused=r===focusRec;if((!showTags&&!focused)||r.d.r==='BLOCK'&&mode!=='pre'&&mode!=='aerial'||mode==='dead'||mode==='yac'||ball){el.classList.add('hide');el.classList.remove('focus');return}el.querySelector('.rt').style.display=mode==='aerial'?'':'none';const v=new THREE.Vector3(-r.x,2.45,r.z).project(cam);if(v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05){el.classList.add('hide');el.classList.remove('focus');return}el.classList.remove('hide');el.classList.toggle('focus',focused);el.style.left=((v.x+1)/2*rect.width)+'px';el.style.top=((1-v.y)/2*rect.height)+'px'});
 }
 
 /* ---- UI / entry ---- */
