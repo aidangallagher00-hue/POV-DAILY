@@ -63,8 +63,8 @@ main{max-width:1320px;margin:0 auto;padding:16px}
 .lb-hud{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .lb-hud strong{font:800 22px "Barlow Condensed",sans-serif}
 .lb-hud span{color:var(--mute);font:700 16px "Barlow Condensed",sans-serif}
-.lb-field{overflow:hidden;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:#1f6338;box-shadow:0 10px 30px rgba(13,40,22,.15)}
-.lb-field svg{display:block;width:100%;height:auto;max-height:430px}
+.lb-field{position:relative;height:clamp(320px,56.25vw,560px);overflow:hidden;border:1px solid rgba(255,255,255,.25);border-radius:14px;background:#1f6338;box-shadow:0 10px 30px rgba(13,40,22,.15)}
+.lb-field canvas{display:block;width:100%;height:100%}
 .lb-read-panel{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .lb-read-panel h2{margin:0;font:800 26px/1.1 "Barlow Condensed",sans-serif}
 .lb-read-panel p{margin:7px 0;color:var(--mute)}
@@ -224,7 +224,7 @@ td:last-child,th:last-child{text-align:right}
         <article class="home-game" data-mark="MIKE">
           <p class="game-label">03 · Fully simulated football</p>
           <h3>The Mike Check</h3>
-          <p>Read run or pass, fill the right gap, and carry your man in coverage across a six-snap defensive series.</p>
+          <p>Watch the quarterback from a linebacker’s point of view. Read run or pass from the action, then fill a gap or carry your man in coverage.</p>
           <div class="home-game-actions"><button class="btn" id="cardPlayLB">Play a defensive series</button></div>
         </article>
       </div>
@@ -274,7 +274,7 @@ td:last-child,th:last-child{text-align:right}
           <div>
             <p class="eyebrow">Read. React. Rally.</p>
             <h2>Can you pass the Mike Check?</h2>
-            <p>Play middle linebacker for six snaps. Diagnose run or pass, then make the right assignment: fill the run gap or carry your man in coverage.</p>
+            <p>Play middle linebacker for six snaps. Watch each play unfold from the field, call run or pass from the quarterback’s actions, then fill the run gap or carry your man in coverage.</p>
             <ul class="lb-rules">
               <li>Correct read and assignment: stop the play.</li>
               <li>Wrong read: the offense gains 8 simulated yards.</li>
@@ -368,7 +368,7 @@ renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
 renderer.outputEncoding=THREE.sRGBEncoding;
 stage.insertBefore(renderer.domElement,stage.firstChild);
 $('loading').style.display='none';
-function sizeStage(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);for(const m of [QB,BAT])if(m.cam){m.cam.aspect=w/h;m.cam.updateProjectionMatrix()}}
+function sizeStage(){if(renderer.domElement.parentElement!==stage)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);for(const m of [QB,BAT])if(m.cam){m.cam.aspect=w/h;m.cam.updateProjectionMatrix()}}
 const mat=c=>new THREE.MeshLambertMaterial({color:c});
 function textTex(txt,{w=256,h=128,fg='#fff',bg=null,font='bold 90px Barlow Condensed, sans-serif'}={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.fillStyle=fg;x.font=font;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,h/2+4);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
 function crowdTex(seed){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');const r=rng(seed);x.fillStyle='#1a1d22';x.fillRect(0,0,512,128);const cols=['#0b162a','#c83803','#e8e8e8','#203731','#ffb612','#3b4250','#7a8190'];for(let i=0;i<7200;i++){x.fillStyle=cols[(r()*cols.length)|0];x.fillRect((r()*512)|0,(r()*128)|0,2,2)}const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;return t}
@@ -1398,8 +1398,9 @@ function prompt(h){$('prompt').innerHTML=h}
 /* ================= shell ================= */
 let ACTIVE=null,CURRENT_VIEW='home',BOARD_MODE='qb';
 const MIKE=window.POV_LINEBACKER;
-MIKE.init();
+MIKE.init({THREE,renderer,stage,makePlayer});
 function showView(view,syncHash=true){
+  if(CURRENT_VIEW==='linebacker'&&view!=='linebacker')MIKE.exit();
   CURRENT_VIEW=view;
   $('homeView').hidden=view!=='home';
   $('gameView').hidden=view!=='games';
@@ -1459,7 +1460,7 @@ renderer.domElement.addEventListener('pointermove',e=>{const r=renderer.domEleme
 renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();ACTIVE&&ACTIVE.click(e.clientX-r.left,e.clientY-r.top)});
 new ResizeObserver(sizeStage).observe(stage);
 let last=performance.now();
-function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(ACTIVE&&CURRENT_VIEW==='games'){ACTIVE.update(dt);ACTIVE.render()}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(ACTIVE&&CURRENT_VIEW==='games'){ACTIVE.update(dt);ACTIVE.render()}else if(CURRENT_VIEW==='linebacker')MIKE.update(dt);requestAnimationFrame(loop)}
 window.__POV={QB,BAT,step:(dt)=>{ACTIVE.update(dt);ACTIVE.render()}};
 showStreak();
 function syncFromHash(){

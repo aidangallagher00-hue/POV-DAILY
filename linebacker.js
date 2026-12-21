@@ -6,15 +6,16 @@
   const RECEIVER_LABELS = { A: 'Receiver A', B: 'Receiver B', C: 'Receiver C' };
   const GAP_LABELS = { left: 'Left gap', middle: 'Middle gap', right: 'Right gap' };
   const DIFFICULTIES = {
-    rookie: { label: 'Rookie', help: 'Clear written clues and assignment hints.' },
-    pro: { label: 'Pro', help: 'Written formation clues, but no assignment hints.' },
-    allpro: { label: 'All-Pro', help: 'Read the formation and routes without written clues.' }
+    rookie: { label: 'Rookie', help: 'The QB action unfolds more slowly.', seconds: 2.8 },
+    pro: { label: 'Pro', help: 'Standard-speed QB action.', seconds: 2.0 },
+    allpro: { label: 'All-Pro', help: 'The QB action unfolds quickly.', seconds: 1.35 }
   };
   const RUN_PLAYS = [
     {
       id: 'strong-left',
       type: 'run',
       formation: 'heavyLeft',
+      action: 'handoff',
       clue: 'A tight bunch is set left. The back is deep and shaded to that side.',
       target: 'left',
       assignmentHint: 'The back is pressing the left-side gap.'
@@ -23,6 +24,7 @@
       id: 'iso-middle',
       type: 'run',
       formation: 'twoBack',
+      action: 'inside',
       clue: 'A lead blocker stacks behind the quarterback, and the line crowds the middle.',
       target: 'middle',
       assignmentHint: 'The lead blocker is headed for the middle gap.'
@@ -31,6 +33,7 @@
       id: 'stretch-right',
       type: 'run',
       formation: 'heavyRight',
+      action: 'handoff',
       clue: 'The tight end is attached right, with the running back aligned to the same side.',
       target: 'right',
       assignmentHint: 'The back is aiming for the right-side gap.'
@@ -39,6 +42,7 @@
       id: 'counter-left',
       type: 'run',
       formation: 'counter',
+      action: 'counter',
       clue: 'Two backs line up behind the quarterback. The tight end is attached on the right.',
       target: 'left',
       assignmentHint: 'Watch the back cross the formation toward the left gap.'
@@ -47,6 +51,7 @@
       id: 'inside-zone',
       type: 'run',
       formation: 'tightLeft',
+      action: 'inside',
       clue: 'The receivers are close to the formation and the back is set directly behind the quarterback.',
       target: 'middle',
       assignmentHint: 'The back is pressing the inside of the line.'
@@ -57,6 +62,7 @@
       id: 'spread-cross-left',
       type: 'pass',
       formation: 'spread',
+      action: 'dropback',
       clue: 'The eligible receivers are spread across the field, with the back offset beside the quarterback.',
       target: 'A',
       targetRoute: 'crossRight',
@@ -67,6 +73,7 @@
       id: 'trips-cross-middle',
       type: 'pass',
       formation: 'tripsRight',
+      action: 'playAction',
       clue: 'Three receivers are aligned to one side while the back stays beside the quarterback.',
       target: 'B',
       targetRoute: 'crossLeft',
@@ -77,6 +84,7 @@
       id: 'slot-cross-right',
       type: 'pass',
       formation: 'tripsLeft',
+      action: 'quick',
       clue: 'The receivers are spread wide and the quarterback is alone in the backfield with the runner.',
       target: 'C',
       targetRoute: 'crossLeft',
@@ -87,6 +95,7 @@
       id: 'tight-cross-middle',
       type: 'pass',
       formation: 'tightRight',
+      action: 'dropback',
       clue: 'The back is beside the quarterback, and the receivers have space outside the tight formation.',
       target: 'A',
       targetRoute: 'crossRight',
@@ -97,6 +106,7 @@
       id: 'empty-crossing-route',
       type: 'pass',
       formation: 'empty',
+      action: 'quick',
       clue: 'No running back is set behind the quarterback; the offense spreads its receivers wide.',
       target: 'B',
       targetRoute: 'crossRight',
@@ -176,68 +186,310 @@
     return formation.receiverX[['A', 'B', 'C'].indexOf(id)];
   }
 
-  function playerToken(x, y, label, fill, extraClass = '') {
-    if (x == null) return '';
-    return `<g class="lb-token ${extraClass}"><circle cx="${x}" cy="${y}" r="5.1" fill="${fill}"/><text x="${x}" y="${y + 1.35}" text-anchor="middle" fill="#fff" font-size="3.3" font-weight="800">${label}</text></g>`;
+  let runtime = null;
+  let scene = null;
+  let camera = null;
+  let players = null;
+  let football = null;
+  let viewportObserver = null;
+  let watchElapsed = 0;
+
+  function makeFieldLine(points, material) {
+    const T = runtime.THREE;
+    const geometry = new T.BufferGeometry().setFromPoints(points.map(point => new T.Vector3(...point)));
+    const line = new T.Line(geometry, material);
+    scene.add(line);
   }
 
-  function routePath(x, route) {
-    if (route === 'crossLeft') return `M ${x} 64 C ${x} 57 53 57 39 44`;
-    if (route === 'crossRight') return `M ${x} 64 C ${x} 57 47 57 61 44`;
-    if (route === 'outLeft') return `M ${x} 64 C ${x} 58 ${x - 5} 54 ${x - 11} 51`;
-    if (route === 'outRight') return `M ${x} 64 C ${x} 58 ${x + 5} 54 ${x + 11} 51`;
-    return `M ${x} 64 L ${x} 34`;
+  function makeActor(options) {
+    const actor = runtime.makePlayer(options);
+    actor.g.scale.setScalar(1.05);
+    scene.add(actor.g);
+    return actor;
   }
 
-  function renderField(play, showAssignment, difficulty) {
+  function addReceiverLabel(actor, id) {
+    const T = runtime.THREE;
+    const canvas = root.document.createElement('canvas');
+    canvas.width = 96;
+    canvas.height = 96;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fff';
+    context.font = 'bold 76px sans-serif';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(id, 48, 48);
+    const texture = new T.CanvasTexture(canvas);
+    const label = new T.Mesh(
+      new T.PlaneGeometry(0.3, 0.3),
+      new T.MeshBasicMaterial({ map: texture, transparent: true, side: T.DoubleSide })
+    );
+    label.position.set(0, 1.35, 0.245);
+    actor.g.add(label);
+  }
+
+  function makeFootball() {
+    const T = runtime.THREE;
+    const group = new T.Group();
+    const body = new T.Mesh(new T.SphereGeometry(0.2, 16, 12), new T.MeshLambertMaterial({ color: '#743c20' }));
+    body.scale.set(0.62, 0.7, 1.35);
+    group.add(body);
+    const stripe = new T.Mesh(new T.BoxGeometry(0.13, 0.025, 0.08), new T.MeshBasicMaterial({ color: '#eee8d7' }));
+    stripe.position.z = 0.13;
+    group.add(stripe);
+    const otherStripe = stripe.clone();
+    otherStripe.position.z = -0.13;
+    group.add(otherStripe);
+    scene.add(group);
+    return group;
+  }
+
+  function makeFirstPersonArms() {
+    const T = runtime.THREE;
+    const sleeve = new T.MeshLambertMaterial({ color: '#203731' });
+    const glove = new T.MeshLambertMaterial({ color: '#ff6a13' });
+    for (const side of [-1, 1]) {
+      const arm = new T.Mesh(new T.CylinderGeometry(0.16, 0.23, 1.1, 12), sleeve);
+      arm.position.set(side * 1.23, -1.5, -2.8);
+      arm.rotation.z = side * -0.7;
+      camera.add(arm);
+      const hand = new T.Mesh(new T.SphereGeometry(0.22, 14, 12), glove);
+      hand.position.set(side * 0.98, -1.05, -2.8);
+      camera.add(hand);
+    }
+  }
+
+  function buildScene() {
+    const T = runtime.THREE;
+    scene = new T.Scene();
+    scene.background = new T.Color('#829cab');
+    scene.fog = new T.Fog('#829cab', 75, 145);
+    camera = new T.PerspectiveCamera(67, 16 / 9, 0.1, 220);
+    camera.position.set(0, 1.9, 6.5);
+    camera.lookAt(0, 1.25, 24);
+    scene.add(camera);
+    scene.add(new T.HemisphereLight('#e9f3ff', '#294a30', 1.0));
+    const sun = new T.DirectionalLight('#fff4df', 0.8);
+    sun.position.set(-25, 50, -10);
+    scene.add(sun);
+
+    const turf = new T.MeshLambertMaterial({ color: '#347c42' });
+    const stripe = new T.MeshLambertMaterial({ color: '#3a8748' });
+    const ground = new T.Mesh(new T.PlaneGeometry(52, 150), turf);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -0.08, 52);
+    scene.add(ground);
+    for (let z = -18; z < 120; z += 10) {
+      const band = new T.Mesh(new T.PlaneGeometry(52, 5), stripe);
+      band.rotation.x = -Math.PI / 2;
+      band.position.set(0, -0.065, z + 2.5);
+      scene.add(band);
+    }
+    const chalk = new T.LineBasicMaterial({ color: '#e5e8d8', transparent: true, opacity: 0.62 });
+    for (let z = -10; z <= 110; z += 5) {
+      makeFieldLine([[-25, 0.01, z], [25, 0.01, z]], chalk);
+      if (z % 10 === 0) {
+        makeFieldLine([[-2.2, 0.012, z], [2.2, 0.012, z]], chalk);
+        makeFieldLine([[-12.5, 0.012, z], [-11, 0.012, z]], chalk);
+        makeFieldLine([[11, 0.012, z], [12.5, 0.012, z]], chalk);
+      }
+    }
+    makeFieldLine([[-25, 0.02, -18], [-25, 0.02, 120]], chalk);
+    makeFieldLine([[25, 0.02, -18], [25, 0.02, 120]], chalk);
+    const stands = new T.MeshLambertMaterial({ color: '#343a42' });
+    for (const side of [-1, 1]) {
+      const stand = new T.Mesh(new T.BoxGeometry(8, 15, 145), stands);
+      stand.position.set(side * 30, 5, 48);
+      scene.add(stand);
+    }
+
+    players = {
+      linemen: [-2.4, -1.2, 0, 1.2, 2.4].map((x, index) => makeActor({
+        jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0',
+        num: String(60 + index)
+      })),
+      front: [-4.3, -1.5, 1.5, 4.3].map((x, index) => makeActor({
+        jersey: '#315b89', pants: '#d9dce1', helmet: '#20314b', mask: '#c4cbd0',
+        num: String(90 + index)
+      })),
+      qb: makeActor({ jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0', num: '12' }),
+      rb: makeActor({ jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0', num: '28' }),
+      fb: makeActor({ jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0', num: '40' }),
+      te: makeActor({ jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0', num: 'TE' }),
+      receivers: {
+        A: makeActor({ jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0', num: 'A' }),
+        B: makeActor({ jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0', num: 'B' }),
+        C: makeActor({ jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0', num: 'C' })
+      }
+    };
+    for (const [id, actor] of Object.entries(players.receivers)) addReceiverLabel(actor, id);
+    for (const actor of [
+      ...players.linemen, ...players.front, players.qb, players.rb, players.fb, players.te,
+      ...Object.values(players.receivers)
+    ]) actor.g.visible = false;
+    football = makeFootball();
+    football.visible = false;
+    makeFirstPersonArms();
+    runtime.renderer.render(scene, camera);
+  }
+
+  function resetActor(actor, x, z, visible = true) {
+    actor.g.visible = visible;
+    actor.g.position.set(x, 0, z);
+    actor.g.rotation.set(0, 0, 0);
+    for (const limb of [actor.legL, actor.legR, actor.armL, actor.armR]) limb.rotation.set(0, 0, 0);
+  }
+
+  function physicalX(value) {
+    return (value - 50) * 0.18;
+  }
+
+  function setupSceneForPlay(play) {
     const formation = formationFor(play);
-    const line = [];
-    for (const y of [20, 40, 60, 80]) {
-      line.push(`<line x1="2" y1="${y}" x2="98" y2="${y}" stroke="rgba(255,255,255,.32)" stroke-width=".45"/>`);
-      line.push(`<text x="3" y="${y - 1.5}" fill="rgba(255,255,255,.7)" font-size="2.8">10</text>`);
+    players.linemen.forEach((actor, index) => resetActor(actor, [-2.4, -1.2, 0, 1.2, 2.4][index], 17.1));
+    players.front.forEach((actor, index) => resetActor(actor, [-4.3, -1.5, 1.5, 4.3][index], 14.4));
+    resetActor(players.qb, 0, 20.5);
+    resetActor(players.rb, physicalX(formation.rbX ?? 50), 23.2, formation.rbX != null);
+    resetActor(players.fb, physicalX(formation.fbX ?? 50), 22.8, formation.fbX != null);
+    resetActor(players.te, physicalX(formation.teX ?? 50), 17.3, formation.teX != null);
+    for (const id of ['A', 'B', 'C']) {
+      const x = physicalX(receiverX(formation, id));
+      resetActor(players.receivers[id], x, 17.3);
+      players.receivers[id].g.rotation.y = Math.PI;
     }
-    const receivers = ['A', 'B', 'C', ...(formation.extraReceiverX == null ? [] : ['D'])];
-    const tokens = receivers.map(id => playerToken(receiverX(formation, id), 66, id, '#c94a31')).join('');
-    const linemen = [41, 45.5, 50, 54.5, 59].map((x, index) =>
-      playerToken(x, 69, ['T', 'G', 'C', 'G', 'T'][index], '#e7dfc9')
-    ).join('');
-    const optionalPlayers = [
-      playerToken(formation.teX, 66, 'TE', '#c94a31'),
-      playerToken(formation.fbX, 79, 'FB', '#c94a31'),
-      playerToken(formation.rbX, 83, 'RB', '#c94a31')
-    ].join('');
-    let action = '';
-    if (showAssignment && play.type === 'run') {
-      action = [30, 50, 70].map((x, index) =>
-        `<circle cx="${x}" cy="59.5" r="4.3" fill="rgba(255,255,255,.13)" stroke="rgba(255,255,255,.8)" stroke-width=".65"/><text x="${x}" y="60.7" text-anchor="middle" fill="#fff" font-size="2.7" font-weight="800">${['L', 'M', 'R'][index]}</text>`
-      ).join('');
-    } else if (showAssignment && play.type === 'pass') {
-      action = receivers.filter(id => id !== 'D').map(id => {
-        const x = receiverX(formation, id);
-        const route = play.routes[id];
-        return `<path d="${routePath(x, route)}" fill="none" stroke="rgba(255,255,255,.85)" stroke-width=".9" stroke-dasharray="1.2 1.2" marker-end="url(#lbArrow)"/>`;
-      }).join('');
+    for (const actor of [...players.linemen, players.qb, players.rb, players.fb, players.te]) {
+      actor.g.rotation.y = Math.PI;
     }
-    const hint = difficulty === 'rookie' && showAssignment
-      ? `<text x="50" y="12" text-anchor="middle" fill="#fff" font-size="3.2" font-weight="800">${play.type === 'run' ? 'FILL THE RUN TRACK' : 'CARRY THE CROSSING ROUTE'}</text>`
-      : '';
-    return `<svg viewBox="0 0 100 100" role="presentation" aria-hidden="true">
-      <defs><marker id="lbArrow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M 0 0 L 5 2.5 L 0 5 z" fill="#fff"/></marker></defs>
-      <rect width="100" height="100" fill="#246a3c"/>
-      <rect y="0" width="100" height="50" fill="#1c5d34" opacity=".55"/>
-      ${line.join('')}
-      <text x="50" y="8" text-anchor="middle" fill="rgba(255,255,255,.76)" font-size="3.1" font-weight="800" letter-spacing=".8">DEFENSE</text>
-      <text x="50" y="96" text-anchor="middle" fill="rgba(255,255,255,.76)" font-size="3.1" font-weight="800" letter-spacing=".8">OFFENSE</text>
-      <line x1="4" y1="63" x2="96" y2="63" stroke="#ffcf4a" stroke-width="1" stroke-dasharray="3 1"/>
-      <text x="5" y="61" text-anchor="start" fill="#fff" font-size="2.7" font-weight="800">LINE OF SCRIMMAGE</text>
-      ${hint}
-      ${action}
-      ${playerToken(30, 45, 'EDGE', '#3b83c6')}
-      ${playerToken(50, 43, 'MIKE', '#ff6a13', 'lb-you')}
-      ${playerToken(70, 45, 'EDGE', '#3b83c6')}
-      ${tokens}${linemen}${optionalPlayers}
-      ${playerToken(50, 77, 'QB', '#c94a31')}
-    </svg>`;
+    players.qb.g.position.x = 0.65;
+    football.visible = true;
+    football.position.set(0, 1.08, 16.8);
+    football.rotation.set(0.25, 0, 0.35);
+  }
+
+  function sizeViewport() {
+    if (!runtime || runtime.renderer.domElement.parentElement !== elements.field) return;
+    const rect = elements.field.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    runtime.renderer.setSize(rect.width, rect.height, false);
+    camera.aspect = rect.width / rect.height;
+    camera.updateProjectionMatrix();
+  }
+
+  function ease(value) {
+    const t = Math.max(0, Math.min(1, value));
+    return t * t * (3 - 2 * t);
+  }
+
+  function routeDestination(play, id) {
+    const formation = formationFor(play);
+    const startX = physicalX(receiverX(formation, id));
+    const route = play.routes[id];
+    if (route === 'crossLeft') return { x: -1.5, z: 4 };
+    if (route === 'crossRight') return { x: 1.5, z: 4 };
+    if (route === 'outLeft') return { x: startX - 3.8, z: 8 };
+    if (route === 'outRight') return { x: startX + 3.8, z: 8 };
+    return { x: startX, z: -4 };
+  }
+
+  function runCycle(actor, amount) {
+    const swing = Math.sin(amount * Math.PI * 8) * 0.52;
+    actor.legL.rotation.x = swing;
+    actor.legR.rotation.x = -swing;
+    actor.armL.rotation.x = -swing * 0.7;
+    actor.armR.rotation.x = swing * 0.7;
+  }
+
+  function animateRun(play, u) {
+    const qb = players.qb;
+    const rb = players.rb;
+    const formation = formationFor(play);
+    const runStart = new runtime.THREE.Vector3(physicalX(formation.rbX ?? 50), 0, 23.2);
+    const gapX = { left: -2.5, middle: 0, right: 2.5 }[play.target];
+    const handoff = ease((u - 0.2) / 0.34);
+    const drive = ease((u - 0.43) / 0.57);
+    const counterFake = play.action === 'counter' ? (1 - ease(u / 0.46)) * 1.2 : 0;
+    qb.g.position.x = 0.65 - (play.action === 'counter' ? counterFake : 0);
+    qb.g.position.z = 20.5 - ease(u / 0.8) * 0.35;
+    qb.g.rotation.y = Math.PI + Math.sin(u * Math.PI) * (play.target === 'left' ? -0.22 : 0.22);
+    qb.armR.rotation.x = -0.25 - handoff * 1.1;
+    qb.armL.rotation.x = -0.1 - handoff * 0.8;
+    rb.g.position.set(
+      runStart.x + (gapX - runStart.x) * drive + counterFake * 0.6,
+      0,
+      runStart.z + (10 - runStart.z) * drive
+    );
+    runCycle(rb, drive);
+    const qbBall = new runtime.THREE.Vector3(qb.g.position.x, 1.55, qb.g.position.z - 0.18);
+    const rbBall = new runtime.THREE.Vector3(rb.g.position.x, 1.55, rb.g.position.z - 0.18);
+    if (u < 0.2) {
+      football.position.lerpVectors(new runtime.THREE.Vector3(0, 1.08, 16.8), qbBall, ease(u / 0.2));
+    } else if (u < 0.54) {
+      football.position.lerpVectors(qbBall, rbBall, handoff);
+    } else {
+      football.position.copy(rbBall);
+    }
+  }
+
+  function animatePass(play, u) {
+    const qb = players.qb;
+    const isPlayAction = play.action === 'playAction';
+    const retreat = play.action === 'quick' ? 0.65 : 1.55;
+    const drop = ease((u - (isPlayAction ? 0.3 : 0.05)) / (isPlayAction ? 0.45 : 0.48));
+    const fakeHandoff = isPlayAction
+      ? ease((u - 0.2) / 0.12) * (1 - ease((u - 0.33) / 0.14))
+      : 0;
+    qb.g.position.x = 0.65;
+    qb.g.position.z = 20.5 + retreat * drop;
+    qb.g.rotation.y = Math.PI + (isPlayAction ? Math.sin(Math.min(1, u / 0.34) * Math.PI) * 0.3 : 0);
+    const cock = ease((u - 0.3) / 0.28);
+    const release = ease((u - 0.58) / 0.12);
+    qb.armR.rotation.x = -0.15 - fakeHandoff * 0.9 + cock * 1.5 + release * 1.0;
+    qb.armR.rotation.z = -0.2 - release * 0.45;
+    qb.armL.rotation.x = -0.15 - release * 0.25;
+
+    const formation = formationFor(play);
+    if (isPlayAction && players.rb.g.visible) {
+      players.rb.g.position.x = physicalX(formation.rbX ?? 50) + (0.65 - physicalX(formation.rbX ?? 50)) * fakeHandoff * 0.45;
+      players.rb.g.position.z = 23.2 - fakeHandoff * 1.6;
+      runCycle(players.rb, fakeHandoff * 0.3);
+    }
+    for (const id of ['A', 'B', 'C']) {
+      const actor = players.receivers[id];
+      const startX = physicalX(receiverX(formation, id));
+      const end = routeDestination(play, id);
+      const routeU = ease(u / 0.92);
+      actor.g.position.set(startX + (end.x - startX) * routeU, 0, 17.3 + (end.z - 17.3) * routeU);
+      runCycle(actor, routeU);
+    }
+    if (players.rb.g.visible && !isPlayAction) {
+      const block = ease(u / 0.25);
+      players.rb.g.position.z = 23.2 - block * 0.65;
+      runCycle(players.rb, block * 0.25);
+    }
+
+    const qbBall = new runtime.THREE.Vector3(qb.g.position.x, 1.62, qb.g.position.z - 0.12);
+    const target = players.receivers[play.target].g.position;
+    const fakeBall = new runtime.THREE.Vector3(
+      players.rb.g.position.x,
+      1.55,
+      players.rb.g.position.z - 0.18
+    );
+    if (u < 0.2) {
+      football.position.lerpVectors(new runtime.THREE.Vector3(0, 1.08, 16.8), qbBall, ease(u / 0.2));
+    } else if (isPlayAction && u < 0.34) {
+      football.position.lerpVectors(qbBall, fakeBall, ease((u - 0.2) / 0.14));
+    } else if (isPlayAction && u < 0.48) {
+      football.position.lerpVectors(fakeBall, qbBall, ease((u - 0.34) / 0.14));
+    } else if (u < 0.6) {
+      football.position.copy(qbBall);
+    } else {
+      const flight = ease((u - 0.6) / 0.4);
+      football.position.set(
+        qbBall.x + (target.x - qbBall.x) * flight,
+        qbBall.y + (target.y + 1.35 - qbBall.y) * flight + Math.sin(flight * Math.PI) * 2.5,
+        qbBall.z + (target.z - qbBall.z) * flight
+      );
+    }
   }
 
   let elements = null;
@@ -272,7 +524,13 @@
     }
   }
 
-  function init() {
+  function init(options) {
+    if (options) {
+      if (!options.THREE || !options.renderer || !options.stage || !options.makePlayer) {
+        throw new Error('The Mike Check needs the shared 3D renderer, stage, and player builder.');
+      }
+      runtime = options;
+    }
     const required = [
       'lbIntro', 'lbGame', 'lbDifficulty', 'lbDifficultyHelp', 'lbStart', 'lbSnap',
       'lbTotals', 'lbField', 'lbQuestion', 'lbClue', 'lbChoices', 'lbFeedback',
@@ -300,6 +558,12 @@
     elements.decision = found.lbDecision;
     elements.question.tabIndex = -1;
     elements.feedback.tabIndex = -1;
+    if (!runtime) throw new Error('The Mike Check 3D scene has not been connected to the shared renderer.');
+    if (!scene) buildScene();
+    if (!viewportObserver && root.ResizeObserver) {
+      viewportObserver = new root.ResizeObserver(sizeViewport);
+      viewportObserver.observe(elements.field);
+    }
     difficulty = readDifficulty();
     setDifficulty(difficulty);
     elements.difficulty.addEventListener('click', event => {
@@ -317,11 +581,20 @@
 
   function enter() {
     if (!elements) init();
+    if (runtime.renderer.domElement.parentElement !== elements.field) {
+      elements.field.appendChild(runtime.renderer.domElement);
+    }
     phase = 'intro';
     elements.intro.hidden = false;
     elements.game.hidden = true;
     elements.decision.hidden = false;
     elements.summary.hidden = true;
+    root.requestAnimationFrame(sizeViewport);
+  }
+
+  function exit() {
+    if (!runtime || !elements || runtime.renderer.domElement.parentElement === runtime.stage) return;
+    runtime.stage.insertBefore(runtime.renderer.domElement, runtime.stage.firstChild);
   }
 
   function startSeries() {
@@ -338,24 +611,26 @@
     elements.choices.hidden = false;
     elements.feedback.hidden = true;
     elements.next.hidden = true;
+    sizeViewport();
     renderRound();
   }
 
   function renderRound() {
     const play = series[index];
     if (!play) throw new Error('The simulated defensive series is missing its next snap.');
-    phase = 'read';
+    phase = 'watch';
+    watchElapsed = 0;
     current = { play, readChoice: null, assignmentChoice: null };
     elements.snap.textContent = `Snap ${index + 1} of ${series.length}`;
     elements.totals.textContent = `Stops ${totals.stops} · Yards allowed ${totals.yards}`;
     elements.field.hidden = false;
     elements.decision.hidden = false;
-    elements.field.setAttribute('aria-label', `Overhead field diagram, simulated ${play.type} play formation.`);
-    elements.field.innerHTML = renderField(play, false, difficulty);
-    elements.question.textContent = 'Read the offense: run or pass?';
-    elements.clue.textContent = difficulty === 'allpro' ? 'Study the formation before you make the call.' : play.clue;
+    elements.field.setAttribute('aria-label', 'First-person view from middle linebacker, watching the quarterback and offense.');
+    setupSceneForPlay(play);
+    elements.question.textContent = 'Watch the quarterback';
+    elements.clue.textContent = 'Track the ball and the quarterback’s actions. The call appears after the play unfolds.';
     elements.clue.hidden = false;
-    elements.choices.hidden = false;
+    elements.choices.hidden = true;
     elements.choices.innerHTML = '<button class="lb-choice" data-choice="run">Run <kbd>1 / R</kbd></button><button class="lb-choice" data-choice="pass">Pass <kbd>2 / P</kbd></button>';
     elements.feedback.hidden = true;
     elements.next.hidden = true;
@@ -382,18 +657,17 @@
   function renderAssignment() {
     const play = current.play;
     phase = 'assignment';
-    elements.field.innerHTML = renderField(play, true, difficulty);
     elements.field.setAttribute('aria-label', play.type === 'run'
-      ? 'Run play diagram showing the backfield track and three gaps.'
-      : 'Pass play diagram showing three receiver routes.');
+      ? 'First-person view after a run, with the running back carrying the ball.'
+      : 'First-person view after a pass, with receivers moving downfield.');
     elements.question.textContent = play.type === 'run'
       ? 'Fill the correct run gap'
       : 'Which receiver is your man in coverage?';
     elements.clue.textContent = difficulty === 'rookie'
       ? play.assignmentHint
       : difficulty === 'pro'
-        ? play.type === 'run' ? play.clue : 'Read the routes and carry the receiver crossing the middle.'
-        : 'Make your assignment from the play diagram.';
+        ? play.type === 'run' ? 'Read the back’s path and fill the gap.' : 'Read the receiver routes and choose your coverage assignment.'
+        : 'Make your assignment from what you saw.';
     elements.choices.innerHTML = play.type === 'run'
       ? '<button class="lb-choice" data-choice="left">Left gap <kbd>A</kbd></button><button class="lb-choice" data-choice="middle">Middle gap <kbd>S</kbd></button><button class="lb-choice" data-choice="right">Right gap <kbd>D</kbd></button>'
       : '<button class="lb-choice" data-choice="A">Receiver A <kbd>1</kbd></button><button class="lb-choice" data-choice="B">Receiver B <kbd>2</kbd></button><button class="lb-choice" data-choice="C">Receiver C <kbd>3</kbd></button>';
@@ -511,12 +785,33 @@
     }
   }
 
+  function update(dt) {
+    if (!runtime || !scene || !camera) return;
+    if (phase === 'watch' && current) {
+      watchElapsed += dt;
+      const duration = DIFFICULTIES[difficulty].seconds;
+      const progress = Math.min(1, watchElapsed / duration);
+      if (current.play.type === 'run') animateRun(current.play, progress);
+      else animatePass(current.play, progress);
+      if (progress >= 1) {
+        phase = 'read';
+        elements.question.textContent = 'Run or pass?';
+        elements.clue.textContent = 'What did the quarterback do with the ball?';
+        elements.choices.hidden = false;
+        elements.question.focus();
+      }
+    }
+    runtime.renderer.render(scene, camera);
+  }
+
   const api = {
     createSeries,
     resolveRead,
     resolveAssignment,
     init,
     enter,
+    exit,
+    update,
     key
   };
   return api;
