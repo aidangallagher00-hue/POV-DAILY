@@ -1064,7 +1064,9 @@ return M;
 const BAT=(()=>{
 const M={name:'bat'};
 const DIFF={rookie:{play:0.62,pauseZ:15,win:2.2},pro:{play:0.82,pauseZ:21,win:1.3},allpro:{play:1,pauseZ:25,win:0.85}};
-const BASE_COORDS=[{x:10,z:21},{x:0,z:42},{x:-10,z:21}];
+const BASE_DIAMOND_SIDE=90,BASE_DIAGONAL=BASE_DIAMOND_SIDE/Math.SQRT2,PLAYER_SCALE=3.05;
+const BASE_COORDS=[{x:BASE_DIAGONAL,z:BASE_DIAGONAL},{x:0,z:BASE_DIAGONAL*2},{x:-BASE_DIAGONAL,z:BASE_DIAGONAL}];
+const BASE_RUNNER_COORDS=[{x:BASE_DIAGONAL-2.5,z:BASE_DIAGONAL},{x:0,z:BASE_DIAGONAL*2-2.5},{x:-BASE_DIAGONAL+2.5,z:BASE_DIAGONAL}];
 const WEATHER_OPTIONS=[
   {label:'Tailwind · 12 mph',windX:0,windZ:12,rain:false},
   {label:'Headwind · 14 mph',windX:0,windZ:-14,rain:false},
@@ -1093,7 +1095,7 @@ function build(){
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),mat('#357a37'));ground.rotation.x=-Math.PI/2;ground.position.y=-0.05;scene.add(ground);
   for(let i=0;i<14;i++){const s=new THREE.Mesh(new THREE.PlaneGeometry(900,16),mat(i%2?'#3f8d41':'#378038'));s.rotation.x=-Math.PI/2;s.position.set(0,-0.02,40+i*32);scene.add(s)}
   const dirt=new THREE.Mesh(new THREE.CircleGeometry(95,40),mat('#96613f'));dirt.rotation.x=-Math.PI/2;dirt.position.set(0,0.01,95*0.7);scene.add(dirt);
-  const grassIn=new THREE.Mesh(new THREE.PlaneGeometry(64,64),mat('#3d8a3f'));grassIn.rotation.x=-Math.PI/2;grassIn.rotation.z=Math.PI/4;grassIn.position.set(0,0.02,63.6);scene.add(grassIn);
+  const grassIn=new THREE.Mesh(new THREE.PlaneGeometry(BASE_DIAMOND_SIDE,BASE_DIAMOND_SIDE),mat('#3d8a3f'));grassIn.rotation.x=-Math.PI/2;grassIn.rotation.z=Math.PI/4;grassIn.position.set(0,0.02,BASE_DIAGONAL);scene.add(grassIn);
   const homeDirt=new THREE.Mesh(new THREE.CircleGeometry(13,24),mat('#96613f'));homeDirt.rotation.x=-Math.PI/2;homeDirt.position.set(0,0.03,0);scene.add(homeDirt);
   const mound=new THREE.Mesh(new THREE.CylinderGeometry(9,9,0.6,24),mat('#96613f'));mound.position.set(0,0.3,60.5);scene.add(mound);
   const rubber=new THREE.Mesh(new THREE.BoxGeometry(2,0.1,0.5),mat('#fff'));rubber.position.set(0,0.65,60.5);scene.add(rubber);
@@ -1110,8 +1112,8 @@ function build(){
   const ct=crowdTex(11);ct.repeat.set(6,1);const sm=new THREE.MeshLambertMaterial({map:ct});
   for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(260,60,8),sm);b.position.set(s*250,25,300);b.rotation.y=s*-0.9;b.rotation.x=-0.3;scene.add(b)}
   // pitcher
-  pitcher=makePlayer({jersey:'#f0f0f0',pants:'#e6e6e6',helmet:'#13274f',headwear:'cap',pads:false,numCol:'#13274f',num:''});pitcher.g.scale.setScalar(3.05);pitcher.g.rotation.y=Math.PI;pitcher.g.position.set(0,0.6,59);scene.add(pitcher.g);
-  baseRunners=BASE_COORDS.map(base=>{const runner=makePlayer({jersey:'#db542f',pants:'#e6e6e6',helmet:'#13274f',stripe:'#f2f2f2',num:''});runner.g.scale.setScalar(1.05);runner.g.rotation.y=Math.PI;runner.g.position.set(base.x,0,base.z);runner.g.visible=false;scene.add(runner.g);return runner});
+  pitcher=makePlayer({jersey:'#f0f0f0',pants:'#e6e6e6',helmet:'#13274f',headwear:'cap',pads:false,numCol:'#13274f',num:''});pitcher.g.scale.setScalar(PLAYER_SCALE);pitcher.g.rotation.y=Math.PI;pitcher.g.position.set(0,0.6,59);scene.add(pitcher.g);
+  baseRunners=BASE_RUNNER_COORDS.map(base=>{const runner=makePlayer({jersey:'#db542f',pants:'#e6e6e6',helmet:'#13274f',stripe:'#f2f2f2',num:''});runner.g.scale.setScalar(PLAYER_SCALE);runner.g.rotation.y=Math.PI;runner.g.position.set(base.x,0,base.z);runner.g.visible=false;scene.add(runner.g);return runner});
   // catcher + ump hint (behind, not visible mostly)
   ballM=makeBaseball();ballM.visible=false;scene.add(ballM);
   landingMarker=new THREE.Group();
@@ -1175,7 +1177,7 @@ function countUI(){
   for(let i=0;i<baseRunners.length;i++){
     const occupied=inningState.bases[i];
     baseRunners[i].g.visible=Boolean(occupied);
-    if(occupied)baseRunners[i].g.position.set(BASE_COORDS[i].x,0,BASE_COORDS[i].z);
+    if(occupied)baseRunners[i].g.position.set(BASE_RUNNER_COORDS[i].x,0,BASE_RUNNER_COORDS[i].z);
   }
   const bb=Math.min(3,ab?ab.balls:0),ss=Math.min(2,ab?ab.strikes:0);
   const away=SCENARIO.awayScore+(SCENARIO.battingTeam===SCENARIO.awayTeam?inningState.runs:0);
