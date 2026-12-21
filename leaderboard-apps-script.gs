@@ -18,7 +18,23 @@ function todayKey() {
 }
 
 function getSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const properties = PropertiesService.getScriptProperties();
+  let spreadsheetId = properties.getProperty('POV_DAILY_SPREADSHEET_ID');
+  let ss;
+
+  if (spreadsheetId) {
+    try {
+      ss = SpreadsheetApp.openById(spreadsheetId);
+    } catch (error) {
+      ss = null;
+    }
+  }
+
+  if (!ss) {
+    ss = SpreadsheetApp.create('POV Daily Leaderboard');
+    properties.setProperty('POV_DAILY_SPREADSHEET_ID', ss.getId());
+  }
+
   let sheet = ss.getSheetByName(SHEET_NAME);
   if (!sheet) {
     sheet = ss.insertSheet(SHEET_NAME);
