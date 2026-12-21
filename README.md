@@ -1,6 +1,6 @@
 # Be a Pro
 
-A static, browser-based daily sports game with a home screen, two playable modes (**Be the QB** and **Step In**), direct unlimited-practice buttons for both games, and separate football and baseball leaderboards.
+A static, browser-based sports game with a home screen and three playable modes: **Be the QB**, **Step In**, and **The Mike Check**. The first two have daily challenges and separate leaderboards; The Mike Check is an unranked, fully simulated linebacker game.
 
 ## Run locally
 
@@ -13,6 +13,10 @@ python3 -m http.server 8000
 Then visit <http://localhost:8000>. The game loads Three.js and fonts from CDNs, so an internet connection is needed.
 
 Settings and streaks are stored in the current browser. Daily scores can be posted to the shared Google Sheets leaderboard when the Apps Script endpoint is configured.
+
+## The Mike Check
+
+The Mike Check is a six-snap linebacker series built entirely from original simulated football scenarios. Read run or pass; when the read is right, choose the run gap to fill or the receiver to carry in coverage. Correct reads and assignments stop the play, while wrong choices allow a fixed amount of simulated yardage. Rookie, Pro, and All-Pro settings vary how much written help is shown. Plays are shuffled for each series, and this mode does not use real-game data, external data services, or the leaderboards.
 
 ## Publish with GitHub Pages
 
