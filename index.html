@@ -349,7 +349,7 @@ td:last-child,th:last-child{text-align:right}
   <span>Pitch type, speed, movement, spin, and location are modeled for gameplay; they are not Statcast measurements.</span>
   <span>Football daily-drive charting attribution: FTN Data via <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a>. Classic football drive situations and results use nflverse play-by-play (CC BY 4.0); routes and coverage are reconstructed.</span>
   <span id="mikeCredit">The Mike Check uses original, fully simulated football scenarios and does not use real-game data.</span>
-</footer>
+<span>Player model: <a href="https://sketchfab.com/3d-models/indian-cricket-player-rigged-a1001b602e4f430bb9de68c24d9a4aa7">Indian Cricket Player Rigged</a> by numaan.k99, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified.</span></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="assets/players/GLTFLoader.js"></script>
 <script src="assets/players/SkeletonUtils.js"></script>
@@ -706,8 +706,104 @@ function makeBaseballPlayer(o){
   shadow.rotation.x=-Math.PI/2;shadow.position.y=0.02;g.add(shadow);
   return {g,torso,legL,legR,armL,armR,mittL:mitts[0],mittR:mitts[1],phase:Math.random()*6};
 }
+/* Ballplayer model: "Indian Cricket Player Rigged" by numaan.k99 (CC BY 4.0), recolored as a baseball uniform. */
+const PITCH_POSES={"set":{"yaw":0,"lean":0,"LeftUpLeg":[0.06,-1,0],"LeftLeg":[0,-1,0],"RightUpLeg":[-0.06,-1,0],"RightLeg":[0,-1,0],"LeftArm":[0.3,-1,0.15],"LeftForeArm":[-0.7,0.3,0.65],"RightArm":[-0.3,-1,0.15],"RightForeArm":[0.7,0.3,0.65]},"lift":{"yaw":-80,"lean":0,"LeftUpLeg":[-0.8,0.05,0.45],"LeftLeg":[0,-1,0.1],"RightUpLeg":[0,-1,0],"RightLeg":[0,-1,0],"LeftArm":[-0.2,-0.85,0.45],"LeftForeArm":[-0.55,0.45,-0.7],"RightArm":[-0.2,-0.85,-0.45],"RightForeArm":[-0.55,0.45,0.7]},"cock":{"yaw":-60,"lean":0.05,"LeftUpLeg":[0.05,-0.6,0.8],"LeftLeg":[0,-1,0.15],"RightUpLeg":[-0.05,-0.8,-0.6],"RightLeg":[0,-0.7,-0.7],"LeftArm":[0.15,-0.05,1],"LeftForeArm":[-0.3,0.3,0.9],"RightArm":[-0.45,0.05,-0.9],"RightForeArm":[-0.15,1,-0.2]},"release":{"yaw":15,"lean":0.35,"LeftUpLeg":[0.08,-0.65,0.75],"LeftLeg":[0,-1,-0.05],"RightUpLeg":[-0.1,-0.75,-0.65],"RightLeg":[0,-0.4,-0.9],"LeftArm":[0.55,-0.75,0.1],"LeftForeArm":[-0.1,0.4,0.9],"RightArm":[-0.75,0.45,0.45],"RightForeArm":[-0.2,0.7,0.7]},"follow":{"yaw":30,"lean":0.75,"LeftUpLeg":[0.08,-0.7,0.7],"LeftLeg":[0,-1,-0.1],"RightUpLeg":[-0.15,-0.55,-0.8],"RightLeg":[0,0.1,-1],"LeftArm":[0.55,-0.75,0],"LeftForeArm":[0,0.3,0.9],"RightArm":[0.1,-0.65,0.75],"RightForeArm":[0.65,-0.7,0.3]}};
+const PITCH_KEYS=[[0,'set'],[0.45,'lift'],[0.68,'cock'],[0.85,'release'],[1,'follow']];
+const LIMBS=[['LeftUpLeg','LeftLeg'],['LeftLeg','LeftFoot'],['RightUpLeg','RightLeg'],['RightLeg','RightFoot'],['LeftArm','LeftForeArm'],['LeftForeArm','LeftHand'],['RightArm','RightForeArm'],['RightForeArm','RightHand']];
+function mirrorPose(p){
+  const out={yaw:-p.yaw,lean:p.lean};
+  for(const[name]of LIMBS){const other=name.startsWith('Left')?name.replace('Left','Right'):name.replace('Right','Left');const d=p[other];out[name]=[-d[0],d[1],d[2]]}
+  return out;
+}
+function blendPose(a,b,t){
+  const out={yaw:lerp(a.yaw,b.yaw,t),lean:lerp(a.lean,b.lean,t)};
+  for(const[name]of LIMBS)out[name]=a[name].map((v,i)=>lerp(v,b[name][i],t));
+  return out;
+}
+/* Turns one bone by a world-space rotation. */
+function turnBone(bone,delta){
+  bone.updateWorldMatrix(true,false);
+  const world=bone.getWorldQuaternion(new THREE.Quaternion()),parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+  bone.quaternion.copy(parent.invert().multiply(delta.multiply(world)));
+  bone.updateWorldMatrix(false,true);
+}
+/* Points each limb in a direction given relative to the player: +x is his left, +z is the way he faces. */
+function poseHuman(player,pose){
+  const{g,rig,bones,rest}=player.human;
+  for(const name in rest)bones[name].quaternion.copy(rest[name]);
+  rig.position.y=player.human.baseY;g.updateWorldMatrix(true,true);
+  const frame=g.getWorldQuaternion(new THREE.Quaternion());
+  const axis=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(frame).normalize();
+  turnBone(bones.Hips,new THREE.Quaternion().setFromAxisAngle(axis(0,1,0),pose.yaw*Math.PI/180));
+  turnBone(bones.Spine,new THREE.Quaternion().setFromAxisAngle(axis(1,0,0),pose.lean));
+  for(const[name,child]of LIMBS){
+    const from=bones[name].getWorldPosition(new THREE.Vector3()),to=bones[child].getWorldPosition(new THREE.Vector3());
+    turnBone(bones[name],new THREE.Quaternion().setFromUnitVectors(to.sub(from).normalize(),axis(...pose[name])));
+  }
+  const low=Math.min(...['LeftToeBase','RightToeBase'].map(n=>bones[n].getWorldPosition(new THREE.Vector3()).y));
+  const ground=g.getWorldPosition(new THREE.Vector3()).y+player.human.toeHeight;
+  rig.position.y+=(ground-low)/g.getWorldScale(new THREE.Vector3()).y;
+}
+function pitcherPose(u){
+  let i=0;while(i<PITCH_KEYS.length-2&&u>PITCH_KEYS[i+1][0])i++;
+  const[a,from]=PITCH_KEYS[i],[b,to]=PITCH_KEYS[i+1];
+  const pose=blendPose(PITCH_POSES[from],PITCH_POSES[to],clamp((u-a)/(b-a),0,1));
+  return SCENARIO&&SCENARIO.pitcher.hand==='L'?mirrorPose(pose):pose;
+}
+function runnerPose(phase,k){
+  const pose={yaw:0,lean:0.25*k};
+  for(const[side,x,offset]of[['Left',1,0],['Right',-1,Math.PI]]){
+    const swing=Math.sin(phase+offset)*0.9*k,bend=swing-Math.max(0,-Math.cos(phase+offset))*1.4*k;
+    pose[side+'UpLeg']=[0.06*x,-Math.cos(swing),Math.sin(swing)];
+    pose[side+'Leg']=[0,-Math.cos(bend),Math.sin(bend)];
+    const arm=-swing*0.9,fore=arm+0.25+1.2*k;
+    pose[side+'Arm']=[0.18*x,-Math.cos(arm),Math.sin(arm)];
+    pose[side+'ForeArm']=[0.1*x,-Math.cos(fore),Math.sin(fore)];
+  }
+  return pose;
+}
+function loadHumanPlayers(){
+  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
+  new THREE.GLTFLoader().load('assets/players/ballplayer.glb',gltf=>{
+    for(const player of[pitcher,...baseRunners]){
+      const old=player.g,g=new THREE.Group(),rig=THREE.SkeletonUtils.clone(gltf.scene),bones={},rest={};
+      g.position.copy(old.position);g.rotation.copy(old.rotation);g.scale.copy(old.scale);g.visible=old.visible;g.add(rig);
+      rig.traverse(o=>{
+        if(o.isBone){const name=o.name.replace(/_\d+$/,'');bones[name]=o}
+        if(!o.isMesh)return;
+        o.frustumCulled=false;
+        if(/Glasses/.test(o.material.name))o.visible=false;
+        if(player!==pitcher&&/Outfit_Top/.test(o.material.name)){o.material=o.material.clone();o.material.color.set('#e0603a')}
+      });
+      g.updateWorldMatrix(true,true);
+      const height=n=>g.worldToLocal(bones[n].getWorldPosition(new THREE.Vector3())).y;
+      const size=2.05/(height('HeadTop_End')-height('LeftToe_End'));
+      rig.scale.setScalar(size);g.updateWorldMatrix(true,true);
+      rig.position.y=-height('LeftToe_End')+0.012;g.updateWorldMatrix(true,true);
+      for(const name of['Hips','Spine',...LIMBS.map(l=>l[0])])rest[name]=bones[name].quaternion.clone();
+      const toeHeight=bones.LeftToeBase.getWorldPosition(new THREE.Vector3()).y-g.position.y;
+      // cap and glove are sized in model units and then attached so they follow the bones
+      const wear=(bone,part,offset)=>{const at=g.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));part.position.copy(at).add(offset.multiplyScalar(size));part.scale.setScalar(size);g.add(part);g.updateWorldMatrix(true,true);bone.attach(part)};
+      const cap=new THREE.Group(),capMat=mat(player===pitcher?'#13274f':'#b93a26');
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(0.118,24,12,0,Math.PI*2,0,Math.PI/2),capMat);crown.scale.set(1,0.85,1.1);cap.add(crown);
+      const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,0.012,24),capMat);brim.scale.z=0.9;brim.position.set(0,0.004,0.12);cap.add(brim);
+      wear(bones.HeadTop_End,cap,new THREE.Vector3(0,-0.085,-0.025));
+      const mitts=['LeftHand','RightHand'].map((n,i)=>{
+        const mitt=new THREE.Group(),leather=mat('#8a4b22');
+        const palm=new THREE.Mesh(new THREE.SphereGeometry(0.095,16,12),leather);palm.scale.set(0.55,1.1,1);mitt.add(palm);
+        mitt.visible=false;wear(bones[n],mitt,new THREE.Vector3(i?-0.02:0.02,-0.07,0.01));return mitt;
+      });
+      Object.assign(player,{g,human:{g,rig,bones,rest,toeHeight,baseY:rig.position.y},mittL:mitts[0],mittR:mitts[1],mixer:null,bones:null});
+      scene.remove(old);scene.add(g);
+    }
+    if(SCENARIO){pitcher.mittL.visible=SCENARIO.pitcher.hand==='R';pitcher.mittR.visible=SCENARIO.pitcher.hand!=='R'}
+    poseHuman(pitcher,pitcherPose(0));
+    for(const runner of baseRunners)poseHuman(runner,runnerPose(0,0));
+  },undefined,error=>console.error('Failed to load the ballplayer model:',error));
+}
 function animPlayer(p,speed,dt){
   p.phase+=speed*dt*1.9;const k=Math.min(1,speed/5),s=Math.sin(p.phase)*0.75*k;
+  if(p.human){poseHuman(p,runnerPose(p.phase,k));return}
   if(p.mixer){p.playAnimation(speed>0.3?'Running':'Idle');return}
   p.legL.rotation.x=s;p.legR.rotation.x=-s;p.armL.rotation.x=-s*0.8;p.armR.rotation.x=s*0.8;
   if(p.legL.knee)p.legL.knee.rotation.x=Math.max(0,-s)*1.1;
@@ -1451,7 +1547,7 @@ function build(){
   aimRing=new THREE.Mesh(new THREE.RingGeometry(0.27,0.31,40),new THREE.MeshBasicMaterial({color:'#ff6a13',side:THREE.DoubleSide,transparent:true,opacity:0.95}));aimRing.visible=false;zone3d.add(aimRing);
   aimDot=new THREE.Mesh(new THREE.CircleGeometry(0.04,16),new THREE.MeshBasicMaterial({color:'#ff6a13',side:THREE.DoubleSide}));aimRing.add(aimDot);
   crossMark=new THREE.Mesh(new THREE.RingGeometry(BR,BR+0.035,32),new THREE.MeshBasicMaterial({color:'#e02020',side:THREE.DoubleSide}));crossMark.visible=false;zone3d.add(crossMark);
-  /* Robot model switched off; restore loadBaseballPlayers() to bring it back. */
+  loadHumanPlayers();
 }
 function setBaseballAnimation(player,name,fadeDuration=0.14){
   const next=player.actions&&player.actions[name];
@@ -1614,6 +1710,7 @@ function choosePitch(){
 }
 function posAt(p,tt){return{x:p.x0+p.vx*tt+0.5*p.ax*tt*tt,y:p.y0+p.vy*tt+0.5*p.ay*tt*tt,z:p.z0-p.vAvg*tt}}
 function resetPitcherPose(){
+  if(pitcher.human){pitcher.g.rotation.set(0,Math.PI,0);pitcher.g.position.z=59;poseHuman(pitcher,pitcherPose(0));return}
   if(pitcher.bones){
     for(const[name,bone]of Object.entries(pitcher.bones))bone.rotation.copy(pitcher.basePose[name]);
     setBaseballAnimation(pitcher,'Idle');pitcher.g.rotation.y=Math.PI;pitcher.g.rotation.x=0;pitcher.g.position.z=59;return;
@@ -1624,6 +1721,7 @@ function resetPitcherPose(){
 }
 function windupPose(u){
   const p=pitcher;
+  if(p.human){p.g.position.z=lerp(59,56.5,clamp((u-0.45)/0.4,0,1));poseHuman(p,pitcherPose(u));return}
   if(p.bones){
     const arm=SCENARIO.pitcher.hand==='R'?'R':'L',kick=arm==='R'?'L':'R';
     const upperArm=p.bones[`UpperArm${arm}`],lowerArm=p.bones[`LowerArm${arm}`],upperLeg=p.bones[`UpperLeg${kick}`];
