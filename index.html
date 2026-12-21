@@ -354,6 +354,7 @@ td:last-child,th:last-child{text-align:right}
 <script src="assets/players/GLTFLoader.js"></script>
 <script src="assets/players/SkeletonUtils.js"></script>
 <script src="./baseball-scenario.js"></script>
+<script src="./baseball-rules.js"></script>
 <script src="./baseball-library.js"></script>
 <script src="./football-library.js"></script>
 <script src="./linebacker.js"></script>
@@ -1499,7 +1500,17 @@ function newAB(isDaily,selectedScenario=null){
   const seed=isDaily?'inning:'+TODAY:'practice:'+Math.random();
   R=rng(hashStr(seed));
   inningState={outs:0,runs:0,hits:0,walks:0,plateAppearances:0,bases:[null,null,null],events:[],nextBatter:SCENARIO.startingBatter};
+  runnerAnimations=[];
+  if(isHomeWalkOff()){inningState.walkOff=true;inningSummary();return}
   startAtBat();
+}
+function isHomeWalkOff(){
+  const homeBatting=SCENARIO.battingTeam===SCENARIO.homeTeam,awayBatting=SCENARIO.battingTeam===SCENARIO.awayTeam;
+  return window.POV_BASEBALL_RULES.isWalkOff({
+    half:SCENARIO.half,inning:SCENARIO.inning,battingTeam:SCENARIO.battingTeam,homeTeam:SCENARIO.homeTeam,
+    homeScore:SCENARIO.homeScore+(homeBatting?inningState.runs:0),
+    awayScore:SCENARIO.awayScore+(awayBatting?inningState.runs:0)
+  });
 }
 function startAtBat(){
   const batter=SCENARIO.lineup[inningState.nextBatter];
@@ -1687,7 +1698,7 @@ function step(dt){
     if(flyT>f.T+0.6)afterPitch()
   }
   if(st==='after'){phT+=dt;if(phT>1.6)afterPitch()}
-  if(st==='between'){phT+=dt;if(phT>1.25){if(inningState.outs>=3)inningSummary();else startAtBat()}}
+  if(st==='between'){phT+=dt;if(phT>1.25){if(inningState.walkOff||inningState.outs>=3)inningSummary();else startAtBat()}}
 }
 function inZone(p){return Math.abs(p.x)<=HALF+BR&&p.y>=SZB-BR&&p.y<=SZT+BR}
 function resolve(fin){
@@ -1792,6 +1803,7 @@ function finishPlateAppearance(){
   const icon=result==='HOME RUN'?'💣':result==='Double'||result==='Single'?'💥':result==='Walk'?'🚶':result.startsWith('Strikeout')?'❌':'🧤';
   inningState.events.push({batter:batter.name,result,icon,runs:runsScored});
   inningState.plateAppearances++;
+  inningState.walkOff=isHomeWalkOff();
   countUI();
   const runText=runsScored?` · ${runsScored} run${runsScored===1?'':'s'} scored`:'';
   const outText=outsOnPlay?` · ${outsOnPlay} out${outsOnPlay===1?'':'s'}`:'';
@@ -1805,7 +1817,7 @@ function inningSummary(){
   const left=inningState.bases.filter(Boolean).length;
   const line=`${inningState.runs} R · ${inningState.hits} H · ${inningState.walks} BB · ${left} LOB`;
   const em=inningState.events.map(e=>e.icon).join('');
-  const rec={s:inningState.runs,line,em,diff,runs:inningState.runs,hits:inningState.hits,walks:inningState.walks,left};
+  const rec={s:inningState.runs,line,em,diff,runs:inningState.runs,hits:inningState.hits,walks:inningState.walks,left,outs:inningState.outs,walkOff:Boolean(inningState.walkOff)};
   const isDaily=daily&&!M.replay;
   if(isDaily){store.set('batInning:'+TODAY,rec);bumpStreak()}
   const finish=async()=>{
@@ -1820,10 +1832,11 @@ function showSummary(rec,pct,isDaily){
   const awayScore=SCENARIO.awayScore+(SCENARIO.battingTeam===SCENARIO.awayTeam?rec.runs:0);
   const homeScore=SCENARIO.homeScore+(SCENARIO.battingTeam===SCENARIO.homeTeam?rec.runs:0);
   const gameLine=`${SCENARIO.awayCode} ${awayScore} · ${SCENARIO.homeCode} ${homeScore}`;
+  const headline=rec.walkOff?'Walk-off win! Game over':`${rec.runs} run${rec.runs===1?'':'s'} · ${Number.isInteger(rec.outs)?rec.outs:3} out${rec.outs===1?'':'s'}`;
   const scenarioLine=`${SCENARIO.battingTeam} · ${SCENARIO.half} ${SCENARIO.inning} · ${SCENARIO.gameDate}`;
   const weatherLine=isDaily?'Daily challenge · neutral weather':weather.active?`Weather: ${weather.label}`:'Weather off';
   const share=`POV · Step In · ${prettyDay}\n${scenarioLine}\n${rec.em}\n${rec.line}\n${gameLine}\n${pct?pct+'\n':''}${DIFFS[rec.diff]} difficulty`;
-  $('panelCard').innerHTML=`<p class="mute">${isDaily?"Today's half-inning":SCENARIO.featureTitle?esc(SCENARIO.featureTitle):'Practice half-inning'} · ${esc(scenarioLine)}</p><h2>${rec.runs} run${rec.runs===1?'':'s'} · 3 outs</h2><div class="big">${rec.runs}<small style="font-size:26px"> runs</small></div><p>${esc(rec.line)}</p><p style="font-size:30px;letter-spacing:4px;margin:8px 0">${rec.em}</p><p class="mute">${esc(weatherLine)}</p>${pct?`<p><b>${esc(pct)}</b></p>`:''}
+  $('panelCard').innerHTML=`<p class="mute">${isDaily?"Today's half-inning":SCENARIO.featureTitle?esc(SCENARIO.featureTitle):'Practice half-inning'} · ${esc(scenarioLine)}</p><h2>${headline}</h2><div class="big">${rec.runs}<small style="font-size:26px"> runs</small></div><p>${esc(rec.line)}</p><p style="font-size:30px;letter-spacing:4px;margin:8px 0">${rec.em}</p><p class="mute">${esc(weatherLine)}</p>${pct?`<p><b>${esc(pct)}</b></p>`:''}
    <p class="mute">${esc(gameLine)} · ${esc(SCENARIO.venue)}<br>Retrosheet game context; pitch traits are modeled. Your decisions determined the outcomes.${!isDaily&&SCENARIO.featureTitle?' This classic library run is unranked.':''}</p>
    <div class="share">${esc(share)}</div>${isDaily?postBlock():''}<div class="btns">${isDaily?'<button class="btn hot" id="copyB2">Copy result</button>':''}<button class="btn ${isDaily?'alt':'hot'}" id="againB">${isDaily?'Practice half-inning':'Another half-inning'}</button><button class="btn alt" id="menuB">Menu</button></div>`;
   $('panel').style.display='flex';
@@ -1832,7 +1845,7 @@ function showSummary(rec,pct,isDaily){
   $('againB').onclick=()=>{$('panel').style.display='none';newAB(false)};$('menuB').onclick=()=>{$('panel').style.display='none';showStart()};
 }
 function showStart(){SCENARIO=DAILY_SCENARIO;st='idle';$('readout').style.display='none';if(scene)setCam();$('stage').classList.remove('baseball-rain');if(landingMarker)landingMarker.visible=false;for(const runner of baseRunners)runner.g.visible=false;const done=store.get('batInning:'+TODAY,null);const first=SCENARIO.lineup[SCENARIO.startingBatter];const scoreLine=`${SCENARIO.awayCode} ${SCENARIO.awayScore} · ${SCENARIO.homeCode} ${SCENARIO.homeScore}`;
-  $('startCard').innerHTML=`<p class="mute">Daily half-inning · ${prettyDay}</p><h2>${esc(SCENARIO.battingTeam)} at the plate</h2><p>${esc(SCENARIO.half)} ${SCENARIO.inning}, ${esc(SCENARIO.gameDate)} · ${esc(scoreLine)} at ${esc(SCENARIO.venue)}. Start as ${esc(first.name)} against ${esc(SCENARIO.pitcher.name)}. Try to get runners on and bring them home before three outs.</p>
+  $('startCard').innerHTML=`<p class="mute">Daily half-inning · ${prettyDay}</p><h2>${esc(SCENARIO.battingTeam)} at the plate</h2><p>${esc(SCENARIO.half)} ${SCENARIO.inning}, ${esc(SCENARIO.gameDate)} · ${esc(scoreLine)} at ${esc(SCENARIO.venue)}. Start as ${esc(first.name)} against ${esc(SCENARIO.pitcher.name)}. Try to get runners on and bring them home before three outs—or walk it off in a ninth-inning or extra-inning bottom half.</p>
    <p class="mute">Historical game situation and batting order. The ${SCENARIO.pitches.length} pitch samples use modeled type, speed, movement, spin, and location—not Statcast tracking. Your decisions determine the outcomes.</p>
    <h3>Difficulty</h3><div class="seg" id="batSeg">${Object.entries(DIFFS).map(([k,v])=>`<button data-d="${k}" aria-pressed="${k===diff}">${v}</button>`).join('')}</div>
    <p class="mute">Rookie: slowed pitch, freeze late, 2.2 s to decide. Pro: faster, earlier freeze. All-Pro: real big-league speed, freeze at 25 ft, 0.85 s to decide.</p>
@@ -1857,7 +1870,7 @@ function showBaseballLibrary(){
   $('startCard').querySelector('.library-list').onclick=e=>{const b=e.target.closest('[data-classic-id]');if(!b)return;const selected=BASEBALL_LIBRARY.find(s=>s.id===b.dataset.classicId);if(!selected)throw new Error('The selected baseball library scenario is unavailable.');M.replay=false;$('start').style.display='none';setCam();newAB(false,selected)};
 }
 M.enter=()=>{if(!scene)build();setCam();$('pitcherTag').style.display='block';$('count').style.display='block';$('pitcherTag').innerHTML='';$('count').innerHTML='';
-  $('howto').innerHTML=`<h3>How to play: Step In</h3><ul><li>Play a full half-inning: work through the batting order and keep going until you make three outs.</li><li><kbd>Space</kbd> or click when you're set. Watch the windup and pick up the ball out of the hand.</li><li>The pitch freezes in mid-air: <kbd>Space</kbd> to <b>swing</b>, <kbd>T</kbd> to <b>take</b>. Run out of time and you take.</li><li>Swing: move the orange ring on the strike zone to where you think it will cross, then click. Breaking balls keep moving after the freeze. The ball you see is exactly where it's scored: a red ring marks where it crossed.</li><li>Then <kbd>1</kbd> Contact (bigger sweet spot, line drives) or <kbd>2</kbd> Power (smaller sweet spot, launch angle).</li><li>Hits and walks move runners; occupied bases show their runners on the infield. After contact, follow the ball to the spot where it lands. The stat card shows each result; contact adds modeled exit velocity, launch angle, projected distance, and spray angle.</li><li>Optional weather affects unranked practice, replays, and classic innings. Wind changes hit flight; rain reduces contact and carry. Ranked daily play stays neutral.</li></ul>`;
+  $('howto').innerHTML=`<h3>How to play: Step In</h3><ul><li>Play until three outs, or until the home team takes the lead in the bottom of the 9th or later (a walk-off).</li><li><kbd>Space</kbd> or click when you're set. Watch the windup and pick up the ball out of the hand.</li><li>The pitch freezes in mid-air: <kbd>Space</kbd> to <b>swing</b>, <kbd>T</kbd> to <b>take</b>. Run out of time and you take.</li><li>Swing: move the orange ring on the strike zone to where you think it will cross, then click. Breaking balls keep moving after the freeze. The ball you see is exactly where it's scored: a red ring marks where it crossed.</li><li>Then <kbd>1</kbd> Contact (bigger sweet spot, line drives) or <kbd>2</kbd> Power (smaller sweet spot, launch angle).</li><li>Hits and walks move runners; occupied bases show their runners on the infield. After contact, follow the ball to the spot where it lands. The stat card shows each result; contact adds modeled exit velocity, launch angle, projected distance, and spray angle.</li><li>Optional weather affects unranked practice, replays, and classic innings. Wind changes hit flight; rain reduces contact and carry. Ranked daily play stays neutral.</li></ul>`;
   showStart();sizeStage()};
 M.practice=()=>{if(!scene)M.enter();$('panel').style.display='none';$('start').style.display='none';M.replay=false;setCam();newAB(false)};
 M.library=()=>{if(!scene)M.enter();$('panel').style.display='none';showBaseballLibrary()};
