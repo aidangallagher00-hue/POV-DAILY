@@ -1,6 +1,6 @@
 # Be a Pro
 
-A static, browser-based sports game with a home screen and three playable modes: **Be the QB**, **Step In**, and **The Mike Check**. The first two have daily challenges and separate leaderboards; The Mike Check is an unranked, fully simulated linebacker game.
+A static, browser-based sports game with a home screen and two published modes: **Be the QB** and **Step In**. Both have daily challenges and separate leaderboards. The Mike Check is temporarily unpublished; its source is retained for continued development.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ Settings and streaks are stored in the current browser. Daily scores can be post
 
 Occupied bases show their runners on the infield, and batted balls are followed through flight to a marked landing spot. Baseball and football grandstands use local panoramic textures from `assets/`. Pitch result cards show the ballpark, pitcher, pitch type and speed, location, and count; contact adds modeled exit velocity, launch angle, projected distance, spray angle, and conditions. The optional weather toggle is off by default; wind and rain affect unranked practice, replays, and classic innings. Daily leaderboard play stays weather-neutral.
 
-## The Mike Check
+## The Mike Check (temporarily unpublished)
 
 The Mike Check is a six-snap linebacker series built entirely from original simulated football scenarios. Watch each play from a first-person linebacker view; the run/pass choices appear only after the quarterback’s actions unfold. On a correct read, choose the run gap to fill or the receiver to carry in coverage. Correct reads and assignments stop the play, while wrong choices allow a fixed amount of simulated yardage. Rookie, Pro, and All-Pro settings adjust the action speed and assignment hints. Plays are shuffled for each series, and this mode does not use real-game data, external data services, or the leaderboards.
 

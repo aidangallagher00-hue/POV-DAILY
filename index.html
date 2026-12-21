@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Be a Pro | Daily Sports Challenge</title>
-<meta name="description" content="Be a Pro is a sports game with quarterback, baseball, and simulated linebacker challenges. Read the field, own the at-bat, and compete with friends.">
-<meta name="claude:search" content="Be a Pro includes Be the QB, Step In baseball, and The Mike Check, a fully simulated linebacker game. Includes a home screen and separate football and baseball leaderboards.">
+<meta name="description" content="Be a Pro is a sports game with quarterback and baseball challenges. Read the field, own the at-bat, and compete with friends.">
+<meta name="claude:search" content="Be a Pro includes Be the QB and Step In baseball, with a home screen and separate football and baseball leaderboards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -49,6 +49,11 @@ main{max-width:1320px;margin:0 auto;padding:16px}
 .home-game .btn{position:relative;z-index:1}
 .home-game-actions{position:relative;z-index:1;display:flex;gap:8px;flex-wrap:wrap}
 .home-game-actions .btn.alt{color:var(--ink);border-color:var(--line)}
+body.linebacker-unpublished #tabLB,
+body.linebacker-unpublished #homePlayLB,
+body.linebacker-unpublished [data-mark="MIKE"],
+body.linebacker-unpublished #linebackerView,
+body.linebacker-unpublished #mikeCredit{display:none!important}
 .lb-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1040px;margin:0 auto}
 .lb-card{padding:clamp(16px,3vw,26px);border:1px solid var(--line);border-radius:16px;background:var(--card)}
 .lb-card h2{margin:0 0 6px;font:800 34px/1 "Barlow Condensed",sans-serif}
@@ -213,7 +218,7 @@ td:last-child,th:last-child{text-align:right}
     <div class="home-hero">
       <p class="eyebrow">Your daily sports challenge</p>
       <h1>Your moment.<br>Make it count.</h1>
-      <p class="hero-copy">Read the field. Own the at-bat. Make the stop. Three games, two daily leaderboards, and a new chance to be a pro.</p>
+      <p class="hero-copy">Read the field. Own the at-bat. Two games, two daily leaderboards, and a new chance to be a pro.</p>
       <div class="hero-actions">
         <button class="btn hot" id="homePlayQB">Play football</button>
         <button class="btn alt" id="homePlayLB">Play linebacker</button>
@@ -343,7 +348,7 @@ td:last-child,th:last-child{text-align:right}
   <strong>Baseball data credit:</strong> The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at 20 Sunset Rd., Newark, DE 19711.
   <span>Pitch type, speed, movement, spin, and location are modeled for gameplay; they are not Statcast measurements.</span>
   <span>Football daily-drive charting attribution: FTN Data via <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a>. Classic football drive situations and results use nflverse play-by-play (CC BY 4.0); routes and coverage are reconstructed.</span>
-  <span>The Mike Check uses original, fully simulated football scenarios and does not use real-game data.</span>
+  <span id="mikeCredit">The Mike Check uses original, fully simulated football scenarios and does not use real-game data.</span>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="./baseball-scenario.js"></script>
@@ -1498,8 +1503,10 @@ function prompt(h){$('prompt').innerHTML=h}
 
 /* ================= shell ================= */
 let ACTIVE=null,CURRENT_VIEW='home',BOARD_MODE='qb';
+const MIKE_PUBLISHED=false;
 const MIKE=window.POV_LINEBACKER;
 MIKE.init({THREE,renderer,stage,makePlayer});
+document.body.classList.toggle('linebacker-unpublished',!MIKE_PUBLISHED);
 function showView(view,syncHash=true){
   if(CURRENT_VIEW==='linebacker'&&view!=='linebacker')MIKE.exit();
   CURRENT_VIEW=view;
@@ -1529,6 +1536,7 @@ function setTab(m,syncHash=true){
   if(syncHash)try{location.hash=isQB?'qb':'bat'}catch(e){}
 }
 function openLinebacker(syncHash=true){
+  if(!MIKE_PUBLISHED){showView('home');return}
   if(ACTIVE){ACTIVE.exit();ACTIVE=null}
   if(CURRENT_VIEW!=='linebacker')MIKE.enter();
   showView('linebacker',false);
