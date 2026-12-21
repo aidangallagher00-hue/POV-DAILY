@@ -512,11 +512,13 @@ function makePlayer(o){
   }else{
     const helmet=mat(o.helmet||o.jersey);
     sphere(g,helmet,[0.22,0.2,0.23],[0,1.98,0],20);
-    const cage=mat(o.mask||'#b9c1c8');
-    bar(g,[-0.17,1.91,0.19],[-0.17,1.73,0.25],0.018,cage);
-    bar(g,[0.17,1.91,0.19],[0.17,1.73,0.25],0.018,cage);
-    bar(g,[-0.17,1.83,0.25],[0.17,1.83,0.25],0.018,cage);
-    bar(g,[-0.15,1.75,0.25],[0.15,1.75,0.25],0.018,cage);
+    if(o.faceProtection!==false){
+      const cage=mat(o.mask||'#b9c1c8');
+      bar(g,[-0.17,1.91,0.19],[-0.17,1.73,0.25],0.018,cage);
+      bar(g,[0.17,1.91,0.19],[0.17,1.73,0.25],0.018,cage);
+      bar(g,[-0.17,1.83,0.25],[0.17,1.83,0.25],0.018,cage);
+      bar(g,[-0.15,1.75,0.25],[0.15,1.75,0.25],0.018,cage);
+    }
     if(o.stripe)sphere(g,mat(o.stripe),[0.035,0.018,0.16],[0,2.17,-0.01],12);
   }
   if(o.num!=null){const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.38),new THREE.MeshBasicMaterial({map:textTex(String(o.num),{w:128,h:110,fg:o.numCol||'#fff',font:'bold 92px Barlow Condensed, sans-serif'}),transparent:true}));pl.position.set(0,1.34,-0.232);pl.rotation.y=Math.PI;g.add(pl)}
@@ -1186,7 +1188,7 @@ if(!BASEBALL_LIBRARY.length)throw new Error('The featured baseball library is em
 const DAILY_SCENARIO=pickDaily(BASEBALL_CATALOG,TODAY);
 const BASEBALL_PRACTICE_POOL=pickWeekly(BASEBALL_CATALOG,TODAY,7);
 let SCENARIO=DAILY_SCENARIO;
-let scene,cam,ballM,pitcher,bat,batPivot,zoneSvg,landingMarker,baseRunners=[];
+let scene,cam,ballM,pitcher,batter,bat,batPivot,zoneSvg,landingMarker,baseRunners=[],runnerAnimations=[];
 let st='idle',R=null,ab=null,pitch=null,phT=0,swing=null,daily=false,flyT=0,fly=null,inningState=null;
 let weather={active:false,label:'Weather off',windX:0,windZ:0,rain:false};
 let dryDirtMaterial=null,wetDirtMaterial=null,dirtMeshes=[],rainPuddles=[];
@@ -1233,9 +1235,11 @@ function build(){
   const eyeW=new THREE.Mesh(new THREE.BoxGeometry(90,40,2),mat('#173322'));eyeW.position.set(0,20,412);scene.add(eyeW);
   const ct=crowdTex(11);ct.repeat.set(6,1);const sm=new THREE.MeshLambertMaterial({map:ct});
   for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(260,60,8),sm);b.position.set(s*250,25,300);b.rotation.y=s*-0.9;b.rotation.x=-0.3;scene.add(b)}
-  // pitcher
+  // pitcher, batter, and runners use the same articulated silhouette proportions.
   pitcher=makePlayer({jersey:'#f0f0f0',pants:'#e6e6e6',helmet:'#13274f',headwear:'cap',pads:false,numCol:'#13274f',num:''});pitcher.g.scale.setScalar(PLAYER_SCALE);pitcher.g.rotation.y=Math.PI;pitcher.g.position.set(0,0.6,59);scene.add(pitcher.g);
-  baseRunners=BASE_RUNNER_COORDS.map(base=>{const runner=makePlayer({jersey:'#db542f',pants:'#e6e6e6',helmet:'#13274f',stripe:'#f2f2f2',num:''});runner.g.scale.setScalar(PLAYER_SCALE);runner.g.rotation.y=Math.PI;runner.g.position.set(base.x,0,base.z);runner.g.visible=false;scene.add(runner.g);return runner});
+  baseRunners=BASE_RUNNER_COORDS.map(base=>{const runner=makePlayer({jersey:'#db542f',pants:'#e6e6e6',helmet:'#13274f',stripe:'#f2f2f2',pads:false,faceProtection:false,num:''});runner.g.scale.setScalar(PLAYER_SCALE);runner.g.rotation.y=Math.PI;runner.g.position.set(base.x,0,base.z);runner.g.visible=false;scene.add(runner.g);return runner});
+  batter=makePlayer({jersey:'#f0f0f0',pants:'#e6e6e6',helmet:'#13274f',headwear:'cap',pads:false,num:''});
+  batter.g.scale.setScalar(PLAYER_SCALE);scene.add(batter.g);
   // catcher + ump hint (behind, not visible mostly)
   ballM=makeBaseball();ballM.visible=false;scene.add(ballM);
   landingMarker=new THREE.Group();
@@ -1244,10 +1248,10 @@ function build(){
   const landingPole=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,3.5,8),new THREE.MeshBasicMaterial({color:'#ffcf4a'}));landingPole.position.y=1.8;landingMarker.add(landingPole);
   const landingFlag=new THREE.Mesh(new THREE.ConeGeometry(0.55,0.8,3),new THREE.MeshBasicMaterial({color:'#ffcf4a'}));landingFlag.position.set(0.35,3.35,0);landingFlag.rotation.z=Math.PI/2;landingMarker.add(landingFlag);
   landingMarker.visible=false;scene.add(landingMarker);
-  // bat in camera space
-  batPivot=new THREE.Group();cam.add(batPivot);
-  bat=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.035,2.6,10),mat('#c9965a'));bat.position.set(0,1.3,0);batPivot.add(bat);
-  const knob=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.06,10),mat('#3a2a1a'));knob.position.y=-0.1;batPivot.add(knob);
+  // Bat is attached to the batter so the swing reads as a full-body action.
+  batPivot=new THREE.Group();batter.g.add(batPivot);
+  bat=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.052,1.15,10),mat('#c9965a'));bat.position.y=0.575;batPivot.add(bat);
+  const knob=new THREE.Mesh(new THREE.CylinderGeometry(0.052,0.052,0.045,10),mat('#3a2a1a'));knob.position.y=-0.025;batPivot.add(knob);
   zoneSvg=$('zoneSvg');
   zone3d=new THREE.Group();zone3d.position.set(0,0,PZ);scene.add(zone3d);
   const zw=2*HALF,zh=SZT-SZB,cy=(SZT+SZB)/2;
@@ -1265,7 +1269,13 @@ const ray=new THREE.Raycaster(),zPlane=new THREE.Plane(new THREE.Vector3(0,0,1),
 function aimFromScreen(x,y){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2(x/r.width*2-1,-(y/r.height)*2+1),cam);const hit=new THREE.Vector3();if(!ray.ray.intersectPlane(zPlane,hit))return null;return{x:clamp(hit.x,-1.9,1.9),y:clamp(hit.y,0.3,5)}}
 function showAim(){aimRing.visible=true;aimRing.position.set(aimPt.x,aimPt.y,-0.01);const k=swing&&swing.type==='power'?0.2/0.3:1;aimRing.scale.setScalar(k)}
 function zoneVis(){if(zoneLine)zoneLine.opacity=diff==='rookie'?0.95:diff==='pro'?0.6:0.35}
-function setCam(){zoneVis();if(landingMarker)landingMarker.visible=false;const s=hand==='R'?-1:1;cam.position.set(s*0.45,4.0,-12);cam.lookAt(s*0.05,3.35,30);batPivot.visible=false;batPivot.position.set(-0.55*(hand==='R'?1:-1)*-1,-0.9,-1.6);batPivot.position.set(hand==='R'?-0.75:0.75,-0.75,-1.7);batPivot.rotation.set(0.35,0,hand==='R'?0.55:-0.55)}
+function setCam(){
+  zoneVis();if(landingMarker)landingMarker.visible=false;
+  const side=hand==='R'?-1:1;
+  cam.position.set(side*0.45,4.0,-12);cam.lookAt(side*0.05,3.35,30);
+  batter.g.position.set(side*2.15,0,1.8);batter.g.rotation.set(0,0,0);
+  batPivot.position.set(-side*0.1,1.25,0.1);resetBatterPose();
+}
 function selectWeather(){
   const active=weatherEnabled&&(!daily||M.replay);
   if(!active)return{active:false,label:daily&&!M.replay?'Daily leaderboard · neutral weather':'Weather off',windX:0,windZ:0,rain:false};
@@ -1292,6 +1302,7 @@ function startAtBat(){
   inningState.nextBatter=(inningState.nextBatter+1)%SCENARIO.lineup.length;
   hand=batter.hand==='S'?(SCENARIO.pitcher.hand==='R'?'L':'R'):batter.hand;
   ab={batter,balls:0,strikes:0,done:false,res:null};
+  runnerAnimations=[];
   pitcher.g.position.x=SCENARIO.pitcher.hand==='R'?-0.3:0.3;
   $('pitcherTag').innerHTML=`${esc(SCENARIO.pitcher.name)} · ${SCENARIO.pitcher.hand}HP <span style="opacity:.75">· modeled pitch profile</span>`;
   setCam();
@@ -1311,6 +1322,40 @@ function countUI(){
   const bases=inningState.bases.map((runner,i)=>`<span style="color:${runner?'#ff8b38':'#aab2aa'}">${i+1}B ${runner?'◆':'◇'}</span>`).join(' &nbsp; ');
   $('count').innerHTML=`<div>${SCENARIO.awayCode} ${away} · ${SCENARIO.homeCode} ${home}</div><div>${SCENARIO.half.toUpperCase()} ${SCENARIO.inning} · ${inningState.outs} OUT</div><div>B ${'●'.repeat(bb)}${'○'.repeat(3-bb)} &nbsp; S ${'●'.repeat(ss)}${'○'.repeat(2-ss)}</div><div>${bases}</div><div class="weather-hud">${esc(weather.label)}</div>`;
 }
+function animateBaseRunners(previousBases,nextBases){
+  runnerAnimations=[];
+  for(let i=0;i<baseRunners.length;i++){
+    const occupant=nextBases[i],runner=baseRunners[i];
+    runner.g.visible=Boolean(occupant);
+    if(!occupant)continue;
+    const previousIndex=previousBases.indexOf(occupant);
+    const from=previousIndex>=0?BASE_RUNNER_COORDS[previousIndex]:{x:0,z:0};
+    const to=BASE_RUNNER_COORDS[i];
+    runner.g.position.set(from.x,0,from.z);
+    if(Math.hypot(to.x-from.x,to.z-from.z)<0.1)continue;
+    runnerAnimations.push({runner,from,to,elapsed:0,duration:clamp(Math.hypot(to.x-from.x,to.z-from.z)/55,0.45,1.15)});
+  }
+}
+function updateBaseRunnerAnimations(dt){
+  const moving=new Set();
+  runnerAnimations=runnerAnimations.filter(animation=>{
+    const {runner,from,to}=animation;
+    animation.elapsed=Math.min(animation.duration,animation.elapsed+dt);
+    const t=animation.elapsed/animation.duration,eased=t*t*(3-2*t);
+    runner.g.position.set(lerp(from.x,to.x,eased),0,lerp(from.z,to.z,eased));
+    runner.g.rotation.y=Math.atan2(-(to.x-from.x),to.z-from.z);
+    animPlayer(runner,12,dt);moving.add(runner);
+    return t<1;
+  });
+  for(const runner of baseRunners)if(!moving.has(runner))animPlayer(runner,0,dt);
+}
+function resetBatterPose(){
+  if(!batter)return;
+  const side=hand==='R'?-1:1;
+  batter.g.rotation.set(0,0,0);
+  batter.armL.rotation.set(-0.9,0,side*0.35);batter.armR.rotation.set(-0.9,0,-side*0.35);
+  batPivot.rotation.set(0.25,0,hand==='R'?0.55:-0.55);
+}
 function ready(){st='ready';phT=0;ballM.visible=false;if(landingMarker)landingMarker.visible=false;prompt(`${inningState.plateAppearances?'Now batting: <b>'+esc(ab.batter.name)+'</b>. ':'Dig in. '}<b>Space</b> or click when you're set`);resetPitcherPose();}
 function choosePitch(){
   const sample=SCENARIO.pitches[(R()*SCENARIO.pitches.length)|0];
@@ -1322,9 +1367,9 @@ function choosePitch(){
   return{type:P.t,mph:Math.round(P.v),spin:sample.spin,hb:P.hb,ivb:P.ivb,x0,y0,z0,vx,vy,ax,ay,vAvg,T,tx,ty,el:0};
 }
 function posAt(p,tt){return{x:p.x0+p.vx*tt+0.5*p.ax*tt*tt,y:p.y0+p.vy*tt+0.5*p.ay*tt*tt,z:p.z0-p.vAvg*tt}}
-function resetPitcherPose(){const p=pitcher;p.legL.rotation.x=0;p.legR.rotation.x=0;p.armL.rotation.x=0;p.armR.rotation.x=0;p.armR.rotation.z=0;p.g.position.z=59}
+function resetPitcherPose(){const p=pitcher;p.legL.rotation.x=0;p.legR.rotation.x=0;p.armL.rotation.x=0;p.armR.rotation.x=0;p.armL.rotation.z=0;p.armR.rotation.z=0;p.g.rotation.y=Math.PI;p.g.rotation.x=0;p.g.position.z=59}
 function windupPose(u){const p=pitcher;const throwArm=SCENARIO.pitcher.hand==='R'?p.armR:p.armL;const kick=SCENARIO.pitcher.hand==='R'?p.legL:p.legR;
-  if(u<0.45){kick.rotation.x=-1.4*Math.sin(u/0.45*Math.PI/2);throwArm.rotation.x=0.8*u/0.45}else if(u<0.85){const k=(u-0.45)/0.4;kick.rotation.x=-1.4*(1-k);throwArm.rotation.x=0.8+2.2*k;p.g.position.z=59-2.5*k}else{const k=(u-0.85)/0.15;throwArm.rotation.x=3-4.2*k;p.g.position.z=56.5}}
+  if(u<0.45){kick.rotation.x=-1.4*Math.sin(u/0.45*Math.PI/2);throwArm.rotation.x=0.8*u/0.45;throwArm.rotation.z=0.3}else if(u<0.85){const k=(u-0.45)/0.4;kick.rotation.x=-1.4*(1-k);throwArm.rotation.x=0.8+2.2*k;throwArm.rotation.z=0.3-0.6*k;p.g.position.z=59-2.5*k;p.g.rotation.y=Math.PI+0.12*k}else{const k=(u-0.85)/0.15;throwArm.rotation.x=3-4.2*k;throwArm.rotation.z=-0.3;p.g.position.z=56.5;p.g.rotation.y=Math.PI+0.12*(1-k)}}
 function startPitch(){if(st!=='ready')return;$('readout').style.display='none';st='windup';phT=0;ballM.quaternion.identity();prompt('');pitch=choosePitch()}
 function zoneDraw(aim,ballPt){
   const s=zoneSvg;let h=`<rect x="-2" y="0" width="4" height="5.2" fill="#122018"/>`;
@@ -1383,6 +1428,7 @@ function lockAim(){if(st!=='aim')return;swing.aim={...aimPt};st='type';phT=0;pro
 function typeUI(on){let el=$('typeBtns');if(!el){el=document.createElement('div');el.id='typeBtns';el.className='ov';el.style.cssText='left:50%;bottom:18px;transform:translateX(-50%);display:none;gap:12px;pointer-events:auto';el.innerHTML='<button class="btn hot" data-t="contact" style="font-size:28px;padding:12px 26px">1 · CONTACT</button><button class="btn" data-t="power" style="font-size:28px;padding:12px 26px;background:#c62828">2 · POWER</button>';el.onclick=e=>{const b=e.target.closest('button');if(b)pickType(b.dataset.t)};stage.appendChild(el)}el.style.display=on?'flex':'none'}
 function pickType(t){if(st!=='type')return;swing.type=t;showAim();typeUI(false);st='flight';prompt('')}
 function step(dt){
+  updateBaseRunnerAnimations(dt);
   if(ballM.visible&&pitch&&['flight','decide','aim','type'].includes(st)){
     const axis=new THREE.Vector3(clamp(pitch.hb/24,-1,1),clamp(pitch.ivb/24,-1,1),0.45).normalize();
     const rate=pitch.spin?clamp(pitch.spin/150,8,19):14;
@@ -1393,7 +1439,12 @@ function step(dt){
     if(!pitch.paused&&p.z<=pd.pauseZ){pitch.paused=true;st='decide';phT=0;decideUI(true);prompt('');return}
     if(swing&&swing.type&&!swing.anim&&p.z<14){swing.anim=0}
     if(p.z<=PZ){const fin=posAt(pitch,pitch.T);resolve(fin);return}}
-  if(swing&&swing.anim!=null&&swing.anim<1){swing.anim=Math.min(1,swing.anim+dt*5);const u=swing.anim;batPivot.rotation.z=(hand==='R'?1:-1)*lerp(0.55,-1.9,u);batPivot.rotation.x=lerp(0.35,1.3,u)}
+  if(swing&&swing.anim!=null&&swing.anim<1){
+    swing.anim=Math.min(1,swing.anim+dt*5);const u=swing.anim,side=hand==='R'?-1:1;
+    batPivot.rotation.z=(hand==='R'?1:-1)*lerp(0.55,-1.9,u);batPivot.rotation.x=lerp(0.25,1.3,u);
+    batter.g.rotation.y=side*0.2*Math.sin(u*Math.PI);
+    batter.armL.rotation.x=lerp(-0.9,-1.45,u);batter.armR.rotation.x=lerp(-0.9,-1.45,u);
+  }
   if(st==='decide'){phT+=dt;$('decBar').firstChild.style.width=(100*(1-phT/DIFF[diff].win))+'%';if(phT>=DIFF[diff].win)decide(false)}
   if(st==='aim'){phT+=dt;if(phT>=2.2)lockAim()}
   if(st==='type'){phT+=dt;if(phT>=1.6)pickType('contact')}
@@ -1460,9 +1511,10 @@ function showReadout(title,subtitle,stats=[]){
   $('readout').innerHTML=`<div class="bat-stat-sheet"><div class="bat-stat-title">${esc(title)}</div><div class="bat-stat-subtitle">${esc(subtitle)}</div><div class="bat-stat-grid">${rows}</div></div>`;
   $('readout').style.display='block';
 }
-function afterPitch(){swing=null;aimRing.visible=false;crossMark.visible=false;batPivot.rotation.set(0.35,0,hand==='R'?0.55:-0.55);$('zone').style.display='none';if(ab.done){finishPlateAppearance();return}ready()}
+function afterPitch(){swing=null;aimRing.visible=false;crossMark.visible=false;resetBatterPose();$('zone').style.display='none';if(ab.done){finishPlateAppearance();return}ready()}
 function finishPlateAppearance(){
   const result=ab.res.res,batter=ab.batter,bases=inningState.bases;
+  const previousBases=bases.slice();
   const runsBefore=inningState.runs;
   let outsOnPlay=0,detail=result;
   if(result==='Walk'){
@@ -1517,6 +1569,7 @@ function finishPlateAppearance(){
   const outText=outsOnPlay?` · ${outsOnPlay} out${outsOnPlay===1?'':'s'}`:'';
   const stats=ab.lastContact?contactReadoutStats(ab.lastContact):pitchReadoutStats(ab.lastPitch);
   showReadout(detail,`${batter.name}${runText}${outText}`,stats);
+  animateBaseRunners(previousBases,inningState.bases);
   st='between';phT=0;
 }
 function inningSummary(){
