@@ -545,9 +545,18 @@ function build(){
   const sun=new THREE.DirectionalLight('#ffffff',0.75);sun.position.set(-30,60,-20);scene.add(sun);
   // stands
   const ct=crowdTex(7);ct.repeat.set(8,1);
+  const endCt=ct.clone();endCt.repeat.set(1,1);
   const standM=new THREE.MeshLambertMaterial({map:ct});
+  const endM=new THREE.MeshLambertMaterial({map:endCt});
+  new THREE.TextureLoader().load('assets/football-stands.png',texture=>{
+    texture.wrapS=THREE.RepeatWrapping;texture.repeat.set(3,1);
+    texture.encoding=THREE.sRGBEncoding;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    const endTexture=texture.clone();endTexture.repeat.set(1,1);endTexture.needsUpdate=true;
+    standM.map=texture;standM.needsUpdate=true;
+    endM.map=endTexture;endM.needsUpdate=true;
+  },undefined,error=>console.error('Failed to load football stadium texture:',error));
   for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(6,22,260),standM);b.position.set(s*44,9,40);b.rotation.z=s*-0.5;scene.add(b)}
-  const back=new THREE.Mesh(new THREE.BoxGeometry(110,26,6),standM);back.position.set(0,11,150);scene.add(back);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(110,26,6),endM);back.position.set(0,11,150);scene.add(back);
   for(const s of[-1,1])for(const z of[-30,40,110]){const pole=new THREE.Mesh(new THREE.BoxGeometry(1,40,1),mat('#555'));pole.position.set(s*50,20,z);scene.add(pole);const lt=new THREE.Mesh(new THREE.BoxGeometry(8,4,1),new THREE.MeshBasicMaterial({color:'#fff8d8'}));lt.position.set(s*50,40,z);scene.add(lt)}
   ballMesh=new THREE.Mesh(new THREE.SphereGeometry(0.2,8,6),mat('#7a3f1a'));ballMesh.scale.set(1,1,1.7);ballMesh.visible=false;scene.add(ballMesh);
   for(let i=0;i<5;i++){const p=makePlayer({jersey:'#0b162a',pants:'#e9e9e9',helmet:'#0b162a',stripe:'#c83803',num:[71,76,63,62,58][i]});p.g.scale.setScalar(0.88);scene.add(p.g);ols.push({p,x:(i-2)*1.25,z:-0.6})}
@@ -1121,6 +1130,11 @@ function build(){
   const wallM=mat('#1f4a2e');for(let a=-45;a<45;a+=3){const r=400-Math.abs(a)*1.2,ra=(a+1.5)*Math.PI/180;const w=new THREE.Mesh(new THREE.BoxGeometry(22,10,1.5),wallM);w.position.set(Math.sin(ra)*r,5,Math.cos(ra)*r);w.rotation.y=ra;scene.add(w)}
   const eyeW=new THREE.Mesh(new THREE.BoxGeometry(90,40,2),mat('#173322'));eyeW.position.set(0,20,412);scene.add(eyeW);
   const ct=crowdTex(11);ct.repeat.set(6,1);const sm=new THREE.MeshLambertMaterial({map:ct});
+  new THREE.TextureLoader().load('assets/baseball-stands.png',texture=>{
+    texture.wrapS=THREE.RepeatWrapping;texture.encoding=THREE.sRGBEncoding;
+    texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    sm.map=texture;sm.needsUpdate=true;
+  },undefined,error=>console.error('Failed to load baseball stadium texture:',error));
   for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(260,60,8),sm);b.position.set(s*250,25,300);b.rotation.y=s*-0.9;b.rotation.x=-0.3;scene.add(b)}
   // pitcher
   pitcher=makePlayer({jersey:'#f0f0f0',pants:'#e6e6e6',helmet:'#13274f',headwear:'cap',pads:false,numCol:'#13274f',num:''});pitcher.g.scale.setScalar(PLAYER_SCALE);pitcher.g.rotation.y=Math.PI;pitcher.g.position.set(0,0.6,59);scene.add(pitcher.g);
