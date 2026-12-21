@@ -1477,8 +1477,8 @@ function showAim(){aimRing.visible=true;aimRing.position.set(aimPt.x,aimPt.y,-0.
 function zoneVis(){if(zoneLine)zoneLine.opacity=diff==='rookie'?0.95:diff==='pro'?0.6:0.35}
 function setCam(){
   zoneVis();if(landingMarker)landingMarker.visible=false;
-  const side=hand==='R'?-1:1;
-  cam.position.set(side*0.45,4.0,-12);cam.lookAt(side*0.05,3.35,30);
+  const side=hand==='R'?1:-1; // +x is screen LEFT: righties stand left, lefties right
+  cam.position.set(side*1.1,4.0,-12);cam.lookAt(side*0.05,3.35,30);
   batPivot.position.set(hand==='R'?-0.25:0.25,-0.62,-1.7);resetBatPose();
 }
 function selectWeather(){
@@ -1518,7 +1518,7 @@ function startAtBat(){
   hand=batter.hand==='S'?(SCENARIO.pitcher.hand==='R'?'L':'R'):batter.hand;
   ab={batter,balls:0,strikes:0,done:false,res:null};
   runnerAnimations=[];
-  pitcher.g.position.x=SCENARIO.pitcher.hand==='R'?-0.3:0.3;
+  pitcher.g.position.x=SCENARIO.pitcher.hand==='R'?0.3:-0.3;
   $('pitcherTag').innerHTML=`${esc(SCENARIO.pitcher.name)} · ${SCENARIO.pitcher.hand}HP <span style="opacity:.75">· modeled pitch profile</span>`;
   setCam();
   countUI();
@@ -1574,7 +1574,7 @@ function choosePitch(){
   const sample=SCENARIO.pitches[(R()*SCENARIO.pitches.length)|0];
   const P={t:sample.type,v:sample.speed,hb:sample.hb,ivb:sample.ivb};
   const tx=clamp(sample.x,-1.8,1.8),ty=clamp(sample.y,0.2,5.1);
-  const x0=SCENARIO.pitcher.hand==='R'?-1.9:1.9,y0=5.9,z0=54;const vAvg=P.v*0.955*1.4667;const T=(z0-PZ)/vAvg;
+  const x0=SCENARIO.pitcher.hand==='R'?1.9:-1.9,y0=5.9,z0=54;const vAvg=P.v*0.955*1.4667;const T=(z0-PZ)/vAvg;
   const hbx=P.hb/12;const ax=2*hbx/(T*T);const ay=-32.174+2*(P.ivb/12)/(T*T);
   const vx=(tx-x0-0.5*ax*T*T)/T,vy=(ty-y0-0.5*ay*T*T)/T;
   return{type:P.t,mph:Math.round(P.v),spin:sample.spin,hb:P.hb,ivb:P.ivb,x0,y0,z0,vx,vy,ax,ay,vAvg,T,tx,ty,el:0};
