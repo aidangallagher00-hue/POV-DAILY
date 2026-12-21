@@ -61,7 +61,7 @@ function addScore(params) {
   if (!name) {
     return ContentService.createTextOutput('A name is required.');
   }
-  if (!['qb', 'bat'].includes(mode)) {
+  if (!['qb', 'bat', 'inning'].includes(mode)) {
     return ContentService.createTextOutput('Invalid game mode.');
   }
   if (!Number.isFinite(score) || score < 0) {
@@ -117,7 +117,8 @@ function dateKey(value, timeZone) {
 }
 
 function leaderboardHtml(mode, date, rows, message) {
-  const title = mode === 'bat' ? 'Step In' : mode === 'qb' ? 'Be the QB' : 'POV Daily';
+  const title = mode === 'inning' ? 'Step In half-inning' : mode === 'bat' ? 'Step In' : mode === 'qb' ? 'Be the QB' : 'POV Daily';
+  const scoreLabel = mode === 'inning' ? 'Runs' : 'Score';
   const status = message ? `<p class="status">${escapeHtml(message)}</p>` : '';
   const tableRows = rows.length
     ? rows.map((row, i) => `
@@ -154,7 +155,7 @@ function leaderboardHtml(mode, date, rows, message) {
           <p class="date">${escapeHtml(date)}</p>
           ${status}
           <table>
-            <thead><tr><th>#</th><th>Player</th><th>Line</th><th>Score</th></tr></thead>
+            <thead><tr><th>#</th><th>Player</th><th>Line</th><th>${scoreLabel}</th></tr></thead>
             <tbody>${tableRows}</tbody>
           </table>
         </main>

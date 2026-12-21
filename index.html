@@ -389,8 +389,84 @@ stage.insertBefore(renderer.domElement,stage.firstChild);
 $('loading').style.display='none';
 function sizeStage(){if(renderer.domElement.parentElement!==stage)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);for(const m of [QB,BAT])if(m.cam){m.cam.aspect=w/h;m.cam.updateProjectionMatrix()}}
 const mat=c=>new THREE.MeshLambertMaterial({color:c});
+function makePbrMaterial(folder,prefix,repeatX=1,repeatY=1,{roughness=0.85,normalScale=0.35,ao=false,displacement=false,color='#ffffff'}={}){
+  const material=new THREE.MeshStandardMaterial({color,roughness,metalness:0});
+  const loader=new THREE.TextureLoader();
+  const loadMap=(file,property,encoding)=>{
+    loader.load(`assets/${folder}/${file}`,texture=>{
+      texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+      texture.repeat.set(repeatX,repeatY);
+      texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+      if(encoding)texture.encoding=encoding;
+      material[property]=texture;
+      material.needsUpdate=true;
+    },undefined,error=>console.error(`Failed to load surface texture ${file}:`,error));
+  };
+  loadMap(`${prefix}_diff_2048.webp`,'map',THREE.sRGBEncoding);
+  loadMap(`${prefix}_normal_2048.webp`,'normalMap');
+  loadMap(`${prefix}_rough_2048.webp`,'roughnessMap');
+  if(ao)loadMap(`${prefix}_ao_2048.webp`,'aoMap');
+  if(displacement){
+    loadMap(`${prefix}_disp_2048.webp`,'displacementMap');
+    material.displacementScale=0.12;
+  }
+  material.normalScale=new THREE.Vector2(normalScale,normalScale);
+  return material;
+}
+function makeGrassMaterial(repeatX=20,repeatY=20){
+  return makePbrMaterial('grass','grass',repeatX,repeatY,{roughness:0.92,normalScale:0.35,ao:true,displacement:true});
+}
+function makeDirtMaterial(repeatX=8,repeatY=8,wet=false){
+  return wet
+    ?makePbrMaterial('wet-dirt','wet_dirt',repeatX,repeatY,{roughness:0.55,normalScale:0.28,ao:true})
+    :makePbrMaterial('dirt','dirt',repeatX,repeatY,{roughness:0.88,normalScale:0.28,ao:true,displacement:true});
+}
+function makeConcreteMaterial(repeatX=1,repeatY=1){
+  return makePbrMaterial('concrete','concrete',repeatX,repeatY,{roughness:0.86,normalScale:0.3});
+}
+function makeTrackMaterial(repeatX=1,repeatY=1){
+  return makePbrMaterial('track','track',repeatX,repeatY,{roughness:0.9,normalScale:0.25});
+}
+function makeAsphaltMaterial(repeatX=1,repeatY=1){
+  return makePbrMaterial('asphalt','asphalt',repeatX,repeatY,{roughness:0.92,normalScale:0.22});
+}
+function makeLeatherMaterial(){
+  return makePbrMaterial('leather','leather',1,1,{roughness:0.8,normalScale:0.22,color:'#8b4b24'});
+}
+const skyTextureCache=new Map();
+const sceneSkySelections=new WeakMap();
+function setEquirectangularSky(targetScene,file,fogColor,fogNear=300,fogFar=900){
+  sceneSkySelections.set(targetScene,file);
+  const cached=skyTextureCache.get(file);
+  if(cached)targetScene.background=cached;
+  else new THREE.TextureLoader().load(file,texture=>{
+    texture.mapping=THREE.EquirectangularReflectionMapping;
+    texture.encoding=THREE.sRGBEncoding;
+    texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+    skyTextureCache.set(file,texture);
+    if(sceneSkySelections.get(targetScene)===file)targetScene.background=texture;
+  },undefined,error=>console.error(`Failed to load sky texture ${file}:`,error));
+  targetScene.fog=new THREE.Fog(fogColor,fogNear,fogFar);
+}
+function setBaseballWeatherSky(targetScene,weather){
+  if(!weather.active)setEquirectangularSky(targetScene,'assets/stadium/orlando_stadium_2048.webp','#9cc4e4');
+  else if(weather.rain)setEquirectangularSky(targetScene,'assets/sky/overcast_2048.webp','#78818a');
+  else setEquirectangularSky(targetScene,'assets/sky/clear_2048.webp','#a4c9e8');
+}
 function textTex(txt,{w=256,h=128,fg='#fff',bg=null,font='bold 90px Barlow Condensed, sans-serif'}={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.fillStyle=fg;x.font=font;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,h/2+4);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
-function crowdTex(seed){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');const r=rng(seed);x.fillStyle='#1a1d22';x.fillRect(0,0,512,128);const cols=['#0b162a','#c83803','#e8e8e8','#203731','#ffb612','#3b4250','#7a8190'];for(let i=0;i<7200;i++){x.fillStyle=cols[(r()*cols.length)|0];x.fillRect((r()*512)|0,(r()*128)|0,2,2)}const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;return t}
+function crowdTex(seed){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');const r=rng(seed);x.fillStyle='#171b20';x.fillRect(0,0,512,128);const cols=['#0b162a','#c83803','#e8e8e8','#203731','#ffb612','#3b4250','#7a8190'];for(let row=0;row<12;row++){const y=row*10+2;for(let col=-1;col<65;col++){const color=cols[(r()*cols.length)|0],seatX=col*8+(row%2)*4;x.fillStyle='#080b0e';x.fillRect(seatX,y+1,6,7);x.fillStyle=color;x.fillRect(seatX,y,5,4);x.fillRect(seatX+1,y+4,4,3)}}const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;return t}
+function puddleTexture(){
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  const gradient=ctx.createRadialGradient(128,128,12,128,128,126);
+  gradient.addColorStop(0,'rgba(204,226,233,0.78)');
+  gradient.addColorStop(0.52,'rgba(108,143,153,0.54)');
+  gradient.addColorStop(1,'rgba(48,73,81,0)');
+  ctx.fillStyle=gradient;ctx.fillRect(0,0,256,256);
+  ctx.strokeStyle='rgba(235,246,248,0.42)';ctx.lineWidth=2;
+  for(let i=0;i<6;i++){ctx.beginPath();ctx.ellipse(128,128,24+i*13,12+i*9,-0.3,0.4,2.4);ctx.stroke()}
+  const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;return texture;
+}
 
 /* Rounded, segmented sports silhouettes keep players readable at game distance. */
 function makePlayer(o){
@@ -535,7 +611,7 @@ const COVNAME={COVER_0:'Cover 0 (all-out man, no deep safety)',COVER_1:'Cover 1 
 
 const DIFF={rookie:{pan:7.0,sack:1.3,tags:'all',speed:0.85,coverage:0.7},pro:{pan:6.0,sack:1.0,tags:'all',speed:1,coverage:0.84},allpro:{pan:5.0,sack:0.9,tags:'pre',speed:1,coverage:0.94}};
 let diff=store.get('qbDiff','pro');
-let scene,cam,fieldG,ballMesh,trail;
+let scene,cam,fieldG,ballMesh,trail,fieldTurfMaterial=null,fieldApronMaterial=null,sidelineMaterial=null;
 let mode='idle';          // idle|pre|live|choose|air|yac|dead
 let P=null,recs=[],defs=[],ols=[],qbPos={x:0,z:-5};
 let t=0,snapReal=0,chooseT=0,chosen=null,ball=null,outcome=null,throwInfo=null,deadT=0;
@@ -545,6 +621,7 @@ const W=(x,y,z,o)=>o.position.set(-x,y,z);   // field (x right+, z downfield) ->
 
 function build(){
   scene=new THREE.Scene();scene.background=new THREE.Color('#1b2838');scene.fog=new THREE.Fog('#1b2838',90,220);
+  setEquirectangularSky(scene,'assets/stadium/stadium_01_2048.webp','#8da0ad',90,220);
   cam=new THREE.PerspectiveCamera(60,16/9,0.1,500);M.cam=cam;
   scene.add(new THREE.HemisphereLight('#dfe8ff','#2a4a2a',0.85));
   const sun=new THREE.DirectionalLight('#ffffff',0.75);sun.position.set(-30,60,-20);scene.add(sun);
@@ -553,25 +630,24 @@ function build(){
   const endCt=ct.clone();endCt.repeat.set(1,1);
   const standM=new THREE.MeshLambertMaterial({map:ct});
   const endM=new THREE.MeshLambertMaterial({map:endCt});
-  new THREE.TextureLoader().load('assets/football-stands.png',texture=>{
-    texture.wrapS=THREE.RepeatWrapping;texture.repeat.set(3,1);
-    texture.encoding=THREE.sRGBEncoding;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    const endTexture=texture.clone();endTexture.repeat.set(1,1);endTexture.needsUpdate=true;
-    standM.map=texture;standM.needsUpdate=true;
-    endM.map=endTexture;endM.needsUpdate=true;
-  },undefined,error=>console.error('Failed to load football stadium texture:',error));
   for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(6,22,260),standM);b.position.set(s*44,9,40);b.rotation.z=s*-0.5;scene.add(b)}
   const back=new THREE.Mesh(new THREE.BoxGeometry(110,26,6),endM);back.position.set(0,11,150);scene.add(back);
   for(const s of[-1,1])for(const z of[-30,40,110]){const pole=new THREE.Mesh(new THREE.BoxGeometry(1,40,1),mat('#555'));pole.position.set(s*50,20,z);scene.add(pole);const lt=new THREE.Mesh(new THREE.BoxGeometry(8,4,1),new THREE.MeshBasicMaterial({color:'#fff8d8'}));lt.position.set(s*50,40,z);scene.add(lt)}
-  ballMesh=new THREE.Mesh(new THREE.SphereGeometry(0.2,8,6),mat('#7a3f1a'));ballMesh.scale.set(1,1,1.7);ballMesh.visible=false;scene.add(ballMesh);
+  ballMesh=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,12),makeLeatherMaterial());ballMesh.scale.set(1,1,1.7);ballMesh.visible=false;scene.add(ballMesh);
   for(let i=0;i<5;i++){const p=makePlayer({jersey:'#0b162a',pants:'#e9e9e9',helmet:'#0b162a',stripe:'#c83803',num:[71,76,63,62,58][i]});p.g.scale.setScalar(0.88);scene.add(p.g);ols.push({p,x:(i-2)*1.25,z:-0.6})}
 }
 function buildField(yl,togo){
   if(fieldG){scene.remove(fieldG)}
   fieldG=new THREE.Group();scene.add(fieldG);
   const zMin=yl-110,zMax=yl+14;
-  for(let k=0;k<24;k++){const zc=yl-5*k-2.5;if(zc<-60)break;const s=new THREE.Mesh(new THREE.PlaneGeometry(53.3,5),mat(k%2?'#2e7a3c':'#2a7036'));s.rotation.x=-Math.PI/2;s.position.set(0,0,zc);fieldG.add(s)}
-  const apron=new THREE.Mesh(new THREE.PlaneGeometry(140,300),mat('#245e31'));apron.rotation.x=-Math.PI/2;apron.position.set(0,-0.02,yl-40);fieldG.add(apron);
+  if(!fieldTurfMaterial)fieldTurfMaterial=makeGrassMaterial(7,1);
+  const turfMat=fieldTurfMaterial;
+  for(let k=0;k<24;k++){const zc=yl-5*k-2.5;if(zc<-60)break;const s=new THREE.Mesh(new THREE.PlaneGeometry(53.3,5),turfMat);s.rotation.x=-Math.PI/2;s.position.set(0,0,zc);fieldG.add(s)}
+  if(!fieldApronMaterial)fieldApronMaterial=makeGrassMaterial(20,20);
+  const apronMat=fieldApronMaterial;
+  const apron=new THREE.Mesh(new THREE.PlaneGeometry(140,300),apronMat);apron.rotation.x=-Math.PI/2;apron.position.set(0,-0.02,yl-40);fieldG.add(apron);
+  if(!sidelineMaterial)sidelineMaterial=makeConcreteMaterial(2,18);
+  for(const side of[-1,1]){const sideline=new THREE.Mesh(new THREE.PlaneGeometry(5,300),sidelineMaterial);sideline.rotation.x=-Math.PI/2;sideline.position.set(side*30.5,-0.015,yl-40);fieldG.add(sideline)}
   const ez=new THREE.Mesh(new THREE.PlaneGeometry(53.3,10),mat('#0b162a'));ez.rotation.x=-Math.PI/2;ez.position.set(0,0.01,yl+5);fieldG.add(ez);
   const ezT=new THREE.Mesh(new THREE.PlaneGeometry(36,7),new THREE.MeshBasicMaterial({map:textTex(DRIVE.defenseCode||'PRO',{w:512,h:128,fg:DRIVE.defenseColor||'#c83803',font:'800 110px Barlow Condensed, sans-serif'}),transparent:true}));ezT.rotation.x=-Math.PI/2;ezT.rotation.z=Math.PI;ezT.position.set(0,0.02,yl+5);fieldG.add(ezT);
   const white=new THREE.MeshBasicMaterial({color:'#f4f4ef'});
@@ -1113,16 +1189,37 @@ let SCENARIO=DAILY_SCENARIO;
 let scene,cam,ballM,pitcher,bat,batPivot,zoneSvg,landingMarker,baseRunners=[];
 let st='idle',R=null,ab=null,pitch=null,phT=0,swing=null,daily=false,flyT=0,fly=null,inningState=null;
 let weather={active:false,label:'Weather off',windX:0,windZ:0,rain:false};
+let dryDirtMaterial=null,wetDirtMaterial=null,dirtMeshes=[],rainPuddles=[];
 function build(){
   scene=new THREE.Scene();scene.background=new THREE.Color('#9cc4e4');scene.fog=new THREE.Fog('#9cc4e4',300,900);
+  setEquirectangularSky(scene,'assets/sky/partly_cloudy_2048.webp','#9cc4e4');
   cam=new THREE.PerspectiveCamera(28,16/9,0.1,2000);M.cam=cam;scene.add(cam);
   scene.add(new THREE.HemisphereLight('#ffffff','#3a6a3a',0.9));const sun=new THREE.DirectionalLight('#fff4dc',0.6);sun.position.set(-100,200,50);scene.add(sun);
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000),mat('#357a37'));ground.rotation.x=-Math.PI/2;ground.position.y=-0.05;scene.add(ground);
+  const grassMat=makeGrassMaterial(100,100);
+  const groundGeometry=new THREE.PlaneGeometry(2000,2000,128,128);groundGeometry.setAttribute('uv2',groundGeometry.attributes.uv);
+  const ground=new THREE.Mesh(groundGeometry,grassMat);ground.rotation.x=-Math.PI/2;ground.position.y=-0.05;scene.add(ground);
   for(let i=0;i<14;i++){const s=new THREE.Mesh(new THREE.PlaneGeometry(900,16),mat(i%2?'#3f8d41':'#378038'));s.rotation.x=-Math.PI/2;s.position.set(0,-0.02,40+i*32);scene.add(s)}
-  const dirt=new THREE.Mesh(new THREE.CircleGeometry(95,40),mat('#96613f'));dirt.rotation.x=-Math.PI/2;dirt.position.set(0,0.01,95*0.7);scene.add(dirt);
-  const grassIn=new THREE.Mesh(new THREE.PlaneGeometry(BASE_DIAMOND_SIDE,BASE_DIAMOND_SIDE),mat('#3d8a3f'));grassIn.rotation.x=-Math.PI/2;grassIn.rotation.z=Math.PI/4;grassIn.position.set(0,0.02,BASE_DIAGONAL);scene.add(grassIn);
-  const homeDirt=new THREE.Mesh(new THREE.CircleGeometry(13,24),mat('#96613f'));homeDirt.rotation.x=-Math.PI/2;homeDirt.position.set(0,0.03,0);scene.add(homeDirt);
-  const mound=new THREE.Mesh(new THREE.CylinderGeometry(9,9,0.6,24),mat('#96613f'));mound.position.set(0,0.3,60.5);scene.add(mound);
+  dryDirtMaterial=makeDirtMaterial(8,8);
+  wetDirtMaterial=makeDirtMaterial(8,8,true);
+  const dirtGeometry=new THREE.CircleGeometry(95,64);dirtGeometry.setAttribute('uv2',dirtGeometry.attributes.uv);
+  const dirt=new THREE.Mesh(dirtGeometry,dryDirtMaterial);dirt.rotation.x=-Math.PI/2;dirt.position.set(0,0.01,95*0.7);scene.add(dirt);
+  const grassInMat=makeGrassMaterial(12,12);
+  const grassInGeometry=new THREE.PlaneGeometry(BASE_DIAMOND_SIDE,BASE_DIAMOND_SIDE,128,128);grassInGeometry.setAttribute('uv2',grassInGeometry.attributes.uv);
+  const grassIn=new THREE.Mesh(grassInGeometry,grassInMat);grassIn.rotation.x=-Math.PI/2;grassIn.rotation.z=Math.PI/4;grassIn.position.set(0,0.02,BASE_DIAGONAL);scene.add(grassIn);
+  const homeDirtGeometry=new THREE.CircleGeometry(13,48);homeDirtGeometry.setAttribute('uv2',homeDirtGeometry.attributes.uv);
+  const homeDirt=new THREE.Mesh(homeDirtGeometry,dryDirtMaterial);homeDirt.rotation.x=-Math.PI/2;homeDirt.position.set(0,0.03,0);scene.add(homeDirt);
+  const moundGeometry=new THREE.CylinderGeometry(9,9,0.6,48);moundGeometry.setAttribute('uv2',moundGeometry.attributes.uv);
+  const mound=new THREE.Mesh(moundGeometry,dryDirtMaterial);mound.position.set(0,0.3,60.5);scene.add(mound);
+  dirtMeshes=[dirt,homeDirt,mound];
+  const warningTrackGeometry=new THREE.RingGeometry(366,382,128);warningTrackGeometry.setAttribute('uv2',warningTrackGeometry.attributes.uv);
+  const warningTrack=new THREE.Mesh(warningTrackGeometry,makeTrackMaterial(8,1));warningTrack.rotation.x=-Math.PI/2;warningTrack.position.y=-0.01;scene.add(warningTrack);
+  const concourseGeometry=new THREE.RingGeometry(385,410,128);concourseGeometry.setAttribute('uv2',concourseGeometry.attributes.uv);
+  const concourse=new THREE.Mesh(concourseGeometry,makeAsphaltMaterial(10,1));concourse.rotation.x=-Math.PI/2;concourse.position.y=-0.015;scene.add(concourse);
+  const puddleMaterial=new THREE.MeshStandardMaterial({map:puddleTexture(),transparent:true,opacity:0.72,roughness:0.12,metalness:0.06,depthWrite:false,side:THREE.DoubleSide});
+  rainPuddles=[[-38,125,7,3],[42,156,9,4],[-76,205,11,4],[88,232,8,3],[12,281,12,5],[-112,280,9,4]].map(([x,z,sx,sz])=>{
+    const puddle=new THREE.Mesh(new THREE.CircleGeometry(1,32),puddleMaterial);
+    puddle.rotation.x=-Math.PI/2;puddle.scale.set(sx,sz,1);puddle.position.set(x,-0.005,z);puddle.visible=false;scene.add(puddle);return puddle;
+  });
   const rubber=new THREE.Mesh(new THREE.BoxGeometry(2,0.1,0.5),mat('#fff'));rubber.position.set(0,0.65,60.5);scene.add(rubber);
   const plate=new THREE.Shape();plate.moveTo(-0.708,1.417);plate.lineTo(0.708,1.417);plate.lineTo(0.708,0.708);plate.lineTo(0,0);plate.lineTo(-0.708,0.708);plate.closePath();
   const pm=new THREE.Mesh(new THREE.ShapeGeometry(plate),new THREE.MeshBasicMaterial({color:'#fff',side:THREE.DoubleSide}));pm.rotation.x=-Math.PI/2;pm.rotation.z=Math.PI;pm.position.set(0,0.05,0);pm.rotation.set(-Math.PI/2,0,0);pm.scale.set(-1,-1,1);scene.add(pm);
@@ -1135,11 +1232,6 @@ function build(){
   const wallM=mat('#1f4a2e');for(let a=-45;a<45;a+=3){const r=400-Math.abs(a)*1.2,ra=(a+1.5)*Math.PI/180;const w=new THREE.Mesh(new THREE.BoxGeometry(22,10,1.5),wallM);w.position.set(Math.sin(ra)*r,5,Math.cos(ra)*r);w.rotation.y=ra;scene.add(w)}
   const eyeW=new THREE.Mesh(new THREE.BoxGeometry(90,40,2),mat('#173322'));eyeW.position.set(0,20,412);scene.add(eyeW);
   const ct=crowdTex(11);ct.repeat.set(6,1);const sm=new THREE.MeshLambertMaterial({map:ct});
-  new THREE.TextureLoader().load('assets/baseball-stands.png',texture=>{
-    texture.wrapS=THREE.RepeatWrapping;texture.encoding=THREE.sRGBEncoding;
-    texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
-    sm.map=texture;sm.needsUpdate=true;
-  },undefined,error=>console.error('Failed to load baseball stadium texture:',error));
   for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.BoxGeometry(260,60,8),sm);b.position.set(s*250,25,300);b.rotation.y=s*-0.9;b.rotation.x=-0.3;scene.add(b)}
   // pitcher
   pitcher=makePlayer({jersey:'#f0f0f0',pants:'#e6e6e6',helmet:'#13274f',headwear:'cap',pads:false,numCol:'#13274f',num:''});pitcher.g.scale.setScalar(PLAYER_SCALE);pitcher.g.rotation.y=Math.PI;pitcher.g.position.set(0,0.6,59);scene.add(pitcher.g);
@@ -1187,6 +1279,9 @@ function newAB(isDaily,selectedScenario=null){
   $('readout').style.display='none';
   weather=selectWeather();
   $('stage').classList.toggle('baseball-rain',weather.active&&weather.rain);
+  setBaseballWeatherSky(scene,weather);
+  for(const surface of dirtMeshes)surface.material=weather.active&&weather.rain?wetDirtMaterial:dryDirtMaterial;
+  for(const puddle of rainPuddles)puddle.visible=weather.active&&weather.rain;
   const seed=isDaily?'inning:'+TODAY:'practice:'+Math.random();
   R=rng(hashStr(seed));
   inningState={outs:0,runs:0,hits:0,walks:0,plateAppearances:0,bases:[null,null,null],events:[],nextBatter:SCENARIO.startingBatter};
