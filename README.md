@@ -14,6 +14,10 @@ Then visit <http://localhost:8000>. The game loads Three.js and fonts from CDNs,
 
 Settings and streaks are stored in the current browser. Daily scores can be posted to the shared Google Sheets leaderboard when the Apps Script endpoint is configured.
 
+## Step In baseball
+
+Occupied bases show their runners on the infield, and batted balls are followed through flight to a marked landing spot. The optional weather toggle is off by default; wind and rain affect unranked practice, replays, and classic innings. Daily leaderboard play stays weather-neutral.
+
 ## The Mike Check
 
 The Mike Check is a six-snap linebacker series built entirely from original simulated football scenarios. Watch each play from a first-person linebacker view; the run/pass choices appear only after the quarterback’s actions unfold. On a correct read, choose the run gap to fill or the receiver to carry in coverage. Correct reads and assignments stop the play, while wrong choices allow a fixed amount of simulated yardage. Rookie, Pro, and All-Pro settings adjust the action speed and assignment hints. Plays are shuffled for each series, and this mode does not use real-game data, external data services, or the leaderboards.
