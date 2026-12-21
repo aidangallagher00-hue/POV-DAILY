@@ -155,12 +155,13 @@ if(!window.THREE){$('loading').textContent='3D engine failed to load. Refresh to
 const stage=$('stage');
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.outputEncoding=THREE.sRGBEncoding;
 stage.insertBefore(renderer.domElement,stage.firstChild);
 $('loading').style.display='none';
 function sizeStage(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);for(const m of [QB,BAT])if(m.cam){m.cam.aspect=w/h;m.cam.updateProjectionMatrix()}}
-const mat=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
 function textTex(txt,{w=256,h=128,fg='#fff',bg=null,font='bold 90px Barlow Condensed, sans-serif'}={}){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(bg){x.fillStyle=bg;x.fillRect(0,0,w,h)}x.fillStyle=fg;x.font=font;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,w/2,h/2+4);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
-function crowdTex(seed){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');const r=rng(seed);x.fillStyle='#1a1d22';x.fillRect(0,0,256,64);const cols=['#0b162a','#c83803','#e8e8e8','#203731','#ffb612','#3b4250','#7a8190'];for(let i=0;i<2600;i++){x.fillStyle=cols[(r()*cols.length)|0];x.fillRect((r()*256)|0,(r()*64)|0,2,2)}const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;return t}
+function crowdTex(seed){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');const r=rng(seed);x.fillStyle='#1a1d22';x.fillRect(0,0,512,128);const cols=['#0b162a','#c83803','#e8e8e8','#203731','#ffb612','#3b4250','#7a8190'];for(let i=0;i<7200;i++){x.fillStyle=cols[(r()*cols.length)|0];x.fillRect((r()*512)|0,(r()*128)|0,2,2)}const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;return t}
 
 /* low-poly player: units are whatever the scene uses; built ~2.05 tall */
 function makePlayer(o){
@@ -171,7 +172,7 @@ function makePlayer(o){
   const pads=new THREE.Mesh(new THREE.BoxGeometry(0.84,0.22,0.44),mat(o.jersey));pads.position.y=1.66;g.add(pads);
   const arm=(x)=>{const p=new THREE.Group();p.position.set(x,1.64,0);const m=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.72,0.19),mat(o.jersey));m.position.y=-0.34;p.add(m);const h=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.14,0.15),mat(o.skin||'#7a5236'));h.position.y=-0.76;p.add(h);g.add(p);return p};
   const armL=arm(0.47),armR=arm(-0.47);
-  const helm=new THREE.Mesh(new THREE.SphereGeometry(0.21,9,7),mat(o.helmet));helm.position.y=1.98;g.add(helm);
+  const helm=new THREE.Mesh(new THREE.SphereGeometry(0.21,18,12),mat(o.helmet));helm.position.y=1.98;g.add(helm);
   const mask=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.12,0.06),mat(o.mask||'#9aa0a6'));mask.position.set(0,1.92,0.2);g.add(mask);
   if(o.stripe){const s=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.05,0.44),mat(o.stripe));s.position.set(0,2.17,-0.02);g.add(s)}
   if(o.num!=null){const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.42),new THREE.MeshBasicMaterial({map:textTex(String(o.num),{w:128,h:110,fg:o.numCol||'#fff',font:'bold 92px Barlow Condensed, sans-serif'}),transparent:true}));pl.position.set(0,1.34,-0.185);pl.rotation.y=Math.PI;g.add(pl)}
@@ -611,10 +612,10 @@ function placeAll(dt=0){
   // camera
   const eye=mode==='pre'?3.3:2.6;let look;
   if(mode==='aerial'){cam.fov=48;cam.updateProjectionMatrix();cam.position.set(0,40,-17);cam.lookAt(0,0,9);}
-  else if(mode==='pre'){cam.fov=lerp(cam.fov,62,0.1);yaw=0;look={x:0,z:qbPos.z+30,h:-0.6}}
-  else if(ball||mode==='dead'||mode==='yac'){cam.fov=lerp(cam.fov,55,0.05);let fx,fz;if(mode==='yac'||(!ball&&chosen)){const c=chosen||recs[0];fx=c.x;fz=c.z}else if(ball){fx=lerp(ball.sx,ball.tx,clamp(ball.el/ball.T,0,1)+0.25);fz=lerp(ball.sz,ball.tz,clamp(ball.el/ball.T,0,1)+0.25)}else{fx=0;fz=qbPos.z+20}
+  else if(mode==='pre'){cam.fov=lerp(cam.fov,72,0.1);yaw=0;look={x:0,z:qbPos.z+30,h:-0.6}}
+  else if(ball||mode==='dead'||mode==='yac'){cam.fov=lerp(cam.fov,66,0.05);let fx,fz;if(mode==='yac'||(!ball&&chosen)){const c=chosen||recs[0];fx=c.x;fz=c.z}else if(ball){fx=lerp(ball.sx,ball.tx,clamp(ball.el/ball.T,0,1)+0.25);fz=lerp(ball.sz,ball.tz,clamp(ball.el/ball.T,0,1)+0.25)}else{fx=0;fz=qbPos.z+20}
     const want=Math.atan2(-(fx-qbPos.x),Math.max(2,fz-qbPos.z));yaw=lerp(yaw,want,0.08);look={x:qbPos.x-Math.sin(yaw)*30,z:qbPos.z+Math.cos(yaw)*30,h:0.4}}
-  else{cam.fov=lerp(cam.fov,54,0.08);const per=DIFF[diff].pan;const A=0.55;yaw=A*Math.cos(2*Math.PI*t/per);look={x:qbPos.x-Math.sin(yaw)*30,z:qbPos.z+Math.cos(yaw)*30,h:0.2}}
+  else{cam.fov=lerp(cam.fov,68,0.08);const per=DIFF[diff].pan;const A=0.55;yaw=A*Math.cos(2*Math.PI*t/per);look={x:qbPos.x-Math.sin(yaw)*30,z:qbPos.z+Math.cos(yaw)*30,h:0.2}}
   if(mode!=='aerial'){cam.updateProjectionMatrix();
   const bob=mode==='live'?Math.sin(t*9)*0.02:0;
   cam.position.set(-qbPos.x,eye+bob,qbPos.z-(mode==='pre'?1.5:0.15));cam.lookAt(-look.x,look.h,look.z);}
