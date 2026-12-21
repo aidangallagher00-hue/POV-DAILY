@@ -542,6 +542,21 @@ function puddleTexture(){
   const texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;return texture;
 }
 
+/* Turned wooden bat: knob, thin handle, grip tape, tapered barrel with a rounded cap. */
+function makeBat(){
+  const group=new THREE.Group();
+  const lathe=(profile,material)=>{const m=new THREE.Mesh(new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),40),material);group.add(m);return m};
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=512;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#c4904f';ctx.fillRect(0,0,256,512);
+  for(let i=0;i<70;i++){const x=(i*53)%256;ctx.strokeStyle=i%3?'rgba(110,66,28,0.35)':'rgba(240,205,150,0.35)';ctx.lineWidth=1+i%3;ctx.beginPath();ctx.moveTo(x,0);ctx.bezierCurveTo(x+7,170,x-7,340,x,512);ctx.stroke()}
+  const grain=new THREE.CanvasTexture(canvas);grain.encoding=THREE.sRGBEncoding;grain.anisotropy=4;
+  const wood=new THREE.MeshStandardMaterial({map:grain,roughness:0.35,metalness:0.05});
+  lathe([[0,-0.035],[0.036,-0.033],[0.04,-0.022],[0.034,-0.01],[0.019,0.004],[0.017,0.12],[0.018,0.3],[0.022,0.42],[0.031,0.56],[0.041,0.7],[0.044,0.8],[0.044,0.91],[0.04,0.935],[0.028,0.948],[0,0.952]],wood);
+  const tape=mat('#1c1c1e');
+  lathe([[0.0205,0.012],[0.0195,0.12],[0.0205,0.27]],tape);
+  for(let y=0.03;y<0.27;y+=0.028){const wrap=new THREE.Mesh(new THREE.TorusGeometry(0.0204,0.0022,6,32),mat('#34343a'));wrap.rotation.x=Math.PI/2+0.18;wrap.position.y=y;group.add(wrap)}
+  return group;
+}
 /* Rounded, segmented sports silhouettes keep players readable at game distance. */
 function makePlayer(o){
   const g=new THREE.Group();
@@ -1406,8 +1421,7 @@ function build(){
   landingMarker.visible=false;scene.add(landingMarker);
   // Keep the bat in camera space so no batter avatar is visible.
   batPivot=new THREE.Group();cam.add(batPivot);
-  bat=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.042,0.95,18),mat('#c9965a'));bat.position.y=0.475;batPivot.add(bat);
-  const knob=new THREE.Mesh(new THREE.CylinderGeometry(0.042,0.042,0.04,18),mat('#3a2a1a'));knob.position.y=-0.02;batPivot.add(knob);
+  bat=makeBat();batPivot.add(bat);
   zoneSvg=$('zoneSvg');
   zone3d=new THREE.Group();zone3d.position.set(0,0,PZ);scene.add(zone3d);
   const zw=2*HALF,zh=SZT-SZB,cy=(SZT+SZB)/2;
