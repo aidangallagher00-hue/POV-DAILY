@@ -710,6 +710,7 @@ function makeBaseballPlayer(o){
 const PITCH_POSES={"set":{"yaw":0,"lean":0,"LeftUpLeg":[0.06,-1,0],"LeftLeg":[0,-1,0],"RightUpLeg":[-0.06,-1,0],"RightLeg":[0,-1,0],"LeftArm":[0.3,-1,0.15],"LeftForeArm":[-0.7,0.3,0.65],"RightArm":[-0.3,-1,0.15],"RightForeArm":[0.7,0.3,0.65]},"lift":{"yaw":-80,"lean":0,"LeftUpLeg":[-0.8,0.05,0.45],"LeftLeg":[0,-1,0.1],"RightUpLeg":[0,-1,0],"RightLeg":[0,-1,0],"LeftArm":[-0.2,-0.85,0.45],"LeftForeArm":[-0.55,0.45,-0.7],"RightArm":[-0.2,-0.85,-0.45],"RightForeArm":[-0.55,0.45,0.7]},"cock":{"yaw":-60,"lean":0.05,"LeftUpLeg":[0.05,-0.6,0.8],"LeftLeg":[0,-1,0.15],"RightUpLeg":[-0.05,-0.8,-0.6],"RightLeg":[0,-0.7,-0.7],"LeftArm":[0.15,-0.05,1],"LeftForeArm":[-0.3,0.3,0.9],"RightArm":[-0.45,0.05,-0.9],"RightForeArm":[-0.15,1,-0.2]},"release":{"yaw":15,"lean":0.35,"LeftUpLeg":[0.08,-0.65,0.75],"LeftLeg":[0,-1,-0.05],"RightUpLeg":[-0.1,-0.75,-0.65],"RightLeg":[0,-0.4,-0.9],"LeftArm":[0.55,-0.75,0.1],"LeftForeArm":[-0.1,0.4,0.9],"RightArm":[-0.75,0.45,0.45],"RightForeArm":[-0.2,0.7,0.7]},"follow":{"yaw":30,"lean":0.75,"LeftUpLeg":[0.08,-0.7,0.7],"LeftLeg":[0,-1,-0.1],"RightUpLeg":[-0.15,-0.55,-0.8],"RightLeg":[0,0.1,-1],"LeftArm":[0.55,-0.75,0],"LeftForeArm":[0,0.3,0.9],"RightArm":[0.1,-0.65,0.75],"RightForeArm":[0.65,-0.7,0.3]}};
 const PITCH_KEYS=[[0,'set'],[0.45,'lift'],[0.68,'cock'],[0.85,'release'],[1,'follow']];
 const LIMBS=[['LeftUpLeg','LeftLeg'],['LeftLeg','LeftFoot'],['RightUpLeg','RightLeg'],['RightLeg','RightFoot'],['LeftArm','LeftForeArm'],['LeftForeArm','LeftHand'],['RightArm','RightForeArm'],['RightForeArm','RightHand']];
+let pitcherThrows='R';
 function mirrorPose(p){
   const out={yaw:-p.yaw,lean:p.lean};
   for(const[name]of LIMBS){const other=name.startsWith('Left')?name.replace('Left','Right'):name.replace('Right','Left');const d=p[other];out[name]=[-d[0],d[1],d[2]]}
@@ -748,7 +749,7 @@ function pitcherPose(u){
   let i=0;while(i<PITCH_KEYS.length-2&&u>PITCH_KEYS[i+1][0])i++;
   const[a,from]=PITCH_KEYS[i],[b,to]=PITCH_KEYS[i+1];
   const pose=blendPose(PITCH_POSES[from],PITCH_POSES[to],clamp((u-a)/(b-a),0,1));
-  return SCENARIO&&SCENARIO.pitcher.hand==='L'?mirrorPose(pose):pose;
+  return pitcherThrows==='L'?mirrorPose(pose):pose;
 }
 function runnerPose(phase,k){
   const pose={yaw:0,lean:0.25*k};
@@ -761,45 +762,6 @@ function runnerPose(phase,k){
     pose[side+'ForeArm']=[0.1*x,-Math.cos(fore),Math.sin(fore)];
   }
   return pose;
-}
-function loadHumanPlayers(){
-  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
-  new THREE.GLTFLoader().load('assets/players/ballplayer.glb',gltf=>{
-    for(const player of[pitcher,...baseRunners]){
-      const old=player.g,g=new THREE.Group(),rig=THREE.SkeletonUtils.clone(gltf.scene),bones={},rest={};
-      g.position.copy(old.position);g.rotation.copy(old.rotation);g.scale.copy(old.scale);g.visible=old.visible;g.add(rig);
-      rig.traverse(o=>{
-        if(o.isBone){const name=o.name.replace(/_\d+$/,'');bones[name]=o}
-        if(!o.isMesh)return;
-        o.frustumCulled=false;
-        if(/Glasses/.test(o.material.name))o.visible=false;
-        if(player!==pitcher&&/Outfit_Top/.test(o.material.name)){o.material=o.material.clone();o.material.color.set('#e0603a')}
-      });
-      g.updateWorldMatrix(true,true);
-      const height=n=>g.worldToLocal(bones[n].getWorldPosition(new THREE.Vector3())).y;
-      const size=2.05/(height('HeadTop_End')-height('LeftToe_End'));
-      rig.scale.setScalar(size);g.updateWorldMatrix(true,true);
-      rig.position.y=-height('LeftToe_End')+0.012;g.updateWorldMatrix(true,true);
-      for(const name of['Hips','Spine',...LIMBS.map(l=>l[0])])rest[name]=bones[name].quaternion.clone();
-      const toeHeight=bones.LeftToeBase.getWorldPosition(new THREE.Vector3()).y-g.position.y;
-      // cap and glove are sized in model units and then attached so they follow the bones
-      const wear=(bone,part,offset)=>{const at=g.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));part.position.copy(at).add(offset.multiplyScalar(size));part.scale.setScalar(size);g.add(part);g.updateWorldMatrix(true,true);bone.attach(part)};
-      const cap=new THREE.Group(),capMat=mat(player===pitcher?'#13274f':'#b93a26');
-      const crown=new THREE.Mesh(new THREE.SphereGeometry(0.118,24,12,0,Math.PI*2,0,Math.PI/2),capMat);crown.scale.set(1,0.85,1.1);cap.add(crown);
-      const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,0.012,24),capMat);brim.scale.z=0.9;brim.position.set(0,0.004,0.12);cap.add(brim);
-      wear(bones.HeadTop_End,cap,new THREE.Vector3(0,-0.085,-0.025));
-      const mitts=['LeftHand','RightHand'].map((n,i)=>{
-        const mitt=new THREE.Group(),leather=mat('#8a4b22');
-        const palm=new THREE.Mesh(new THREE.SphereGeometry(0.095,16,12),leather);palm.scale.set(0.55,1.1,1);mitt.add(palm);
-        mitt.visible=false;wear(bones[n],mitt,new THREE.Vector3(i?-0.02:0.02,-0.07,0.01));return mitt;
-      });
-      Object.assign(player,{g,human:{g,rig,bones,rest,toeHeight,baseY:rig.position.y},mittL:mitts[0],mittR:mitts[1],mixer:null,bones:null});
-      scene.remove(old);scene.add(g);
-    }
-    if(SCENARIO){pitcher.mittL.visible=SCENARIO.pitcher.hand==='R';pitcher.mittR.visible=SCENARIO.pitcher.hand!=='R'}
-    poseHuman(pitcher,pitcherPose(0));
-    for(const runner of baseRunners)poseHuman(runner,runnerPose(0,0));
-  },undefined,error=>console.error('Failed to load the ballplayer model:',error));
 }
 function animPlayer(p,speed,dt){
   p.phase+=speed*dt*1.9;const k=Math.min(1,speed/5),s=Math.sin(p.phase)*0.75*k;
@@ -1549,6 +1511,45 @@ function build(){
   crossMark=new THREE.Mesh(new THREE.RingGeometry(BR,BR+0.035,32),new THREE.MeshBasicMaterial({color:'#e02020',side:THREE.DoubleSide}));crossMark.visible=false;zone3d.add(crossMark);
   loadHumanPlayers();
 }
+function loadHumanPlayers(){
+  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
+  new THREE.GLTFLoader().load('assets/players/ballplayer.glb',gltf=>{
+    for(const player of[pitcher,...baseRunners]){
+      const old=player.g,g=new THREE.Group(),rig=THREE.SkeletonUtils.clone(gltf.scene),bones={},rest={};
+      g.position.copy(old.position);g.rotation.copy(old.rotation);g.scale.copy(old.scale);g.visible=old.visible;g.add(rig);
+      rig.traverse(o=>{
+        if(o.isBone){const name=o.name.replace(/_\d+$/,'');bones[name]=o}
+        if(!o.isMesh)return;
+        o.frustumCulled=false;
+        if(/Glasses/.test(o.material.name))o.visible=false;
+        if(player!==pitcher&&/Outfit_Top/.test(o.material.name)){o.material=o.material.clone();o.material.color.set('#e0603a')}
+      });
+      g.updateWorldMatrix(true,true);
+      const height=n=>g.worldToLocal(bones[n].getWorldPosition(new THREE.Vector3())).y;
+      const size=2.05/(height('HeadTop_End')-height('LeftToe_End'));
+      rig.scale.setScalar(size);g.updateWorldMatrix(true,true);
+      rig.position.y=-height('LeftToe_End')+0.012;g.updateWorldMatrix(true,true);
+      for(const name of['Hips','Spine',...LIMBS.map(l=>l[0])])rest[name]=bones[name].quaternion.clone();
+      const toeHeight=bones.LeftToeBase.getWorldPosition(new THREE.Vector3()).y-g.position.y;
+      // cap and glove are sized in model units and then attached so they follow the bones
+      const wear=(bone,part,offset)=>{const at=g.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));part.position.copy(at).add(offset.multiplyScalar(size));part.scale.setScalar(size);g.add(part);g.updateWorldMatrix(true,true);bone.attach(part)};
+      const cap=new THREE.Group(),capMat=mat(player===pitcher?'#13274f':'#b93a26');
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(0.118,24,12,0,Math.PI*2,0,Math.PI/2),capMat);crown.scale.set(1,0.85,1.1);cap.add(crown);
+      const brim=new THREE.Mesh(new THREE.CylinderGeometry(0.085,0.085,0.012,24),capMat);brim.scale.z=0.9;brim.position.set(0,0.004,0.12);cap.add(brim);
+      wear(bones.HeadTop_End,cap,new THREE.Vector3(0,-0.085,-0.025));
+      const mitts=['LeftHand','RightHand'].map((n,i)=>{
+        const mitt=new THREE.Group(),leather=mat('#8a4b22');
+        const palm=new THREE.Mesh(new THREE.SphereGeometry(0.095,16,12),leather);palm.scale.set(0.55,1.1,1);mitt.add(palm);
+        mitt.visible=false;wear(bones[n],mitt,new THREE.Vector3(i?-0.02:0.02,-0.07,0.01));return mitt;
+      });
+      Object.assign(player,{g,human:{g,rig,bones,rest,toeHeight,baseY:rig.position.y},mittL:mitts[0],mittR:mitts[1],mixer:null,bones:null});
+      scene.remove(old);scene.add(g);
+    }
+    if(SCENARIO){pitcher.mittL.visible=SCENARIO.pitcher.hand==='R';pitcher.mittR.visible=SCENARIO.pitcher.hand!=='R'}
+    pitcherThrows=SCENARIO.pitcher.hand;poseHuman(pitcher,pitcherPose(0));
+    for(const runner of baseRunners)poseHuman(runner,runnerPose(0,0));
+  },undefined,error=>console.error('Failed to load the ballplayer model:',error));
+}
 function setBaseballAnimation(player,name,fadeDuration=0.14){
   const next=player.actions&&player.actions[name];
   if(!next)throw new Error(`Baseball robot animation "${name}" is unavailable.`);
@@ -1646,6 +1647,7 @@ function startAtBat(){
   hand=batter.hand==='S'?(SCENARIO.pitcher.hand==='R'?'L':'R'):batter.hand;
   ab={batter,balls:0,strikes:0,done:false,res:null};
   runnerAnimations=[];
+  pitcherThrows=SCENARIO.pitcher.hand;
   pitcher.g.position.x=SCENARIO.pitcher.hand==='R'?0.3:-0.3;
   if(pitcher.mittL){pitcher.mittL.visible=SCENARIO.pitcher.hand==='R';pitcher.mittR.visible=SCENARIO.pitcher.hand!=='R'}
   $('pitcherTag').innerHTML=`${esc(SCENARIO.pitcher.name)} · ${SCENARIO.pitcher.hand}HP <span style="opacity:.75">· modeled pitch profile</span>`;
