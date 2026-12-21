@@ -31,4 +31,6 @@ The page can use a Google Sheets-backed leaderboard. The Apps Script source is i
 7. Set `const SCORE_URL='PASTE_THE_EXEC_URL_HERE';` in `index.html`.
 8. Commit and push `index.html`.
 
-The sheet is created automatically with an `Scores` tab when the first score is submitted. Scores include the date, mode, name, score, result line, difficulty, emoji card, and submission time. The leaderboard is publicly readable and writable to anyone who has the web app URL.
+The sheet is created automatically with a `Scores` tab when the first score is submitted. Scores include the date, mode, name, score, result line, difficulty, emoji card, and submission time. The leaderboard is publicly readable and writable to anyone who has the web app URL.
+
+After editing the Apps Script, publish the changes through **Deploy → Manage deployments → Edit → New version → Deploy**. The `/exec` URL stays the same.

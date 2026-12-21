@@ -84,6 +84,7 @@ function addScore(params) {
 
 function showLeaderboard(mode, date, message) {
   const sheet = getSheet();
+  const timeZone = sheet.getParent().getSpreadsheetTimeZone();
   const values = sheet.getDataRange().getValues();
   if (values.length < 2) {
     return leaderboardHtml(mode, date, [], message);
@@ -96,7 +97,7 @@ function showLeaderboard(mode, date, message) {
   });
 
   const rows = values
-    .filter(row => row[index.date] === date && row[index.mode] === mode)
+    .filter(row => dateKey(row[index.date], timeZone) === date && row[index.mode] === mode)
     .map(row => ({
       name: String(row[index.name] || 'Player'),
       score: Number(row[index.score]) || 0,
@@ -106,6 +107,13 @@ function showLeaderboard(mode, date, message) {
     .slice(0, 100);
 
   return leaderboardHtml(mode, date, rows, message);
+}
+
+function dateKey(value, timeZone) {
+  if (value instanceof Date && !isNaN(value.getTime())) {
+    return Utilities.formatDate(value, timeZone, 'yyyy-MM-dd');
+  }
+  return String(value || '').trim();
 }
 
 function leaderboardHtml(mode, date, rows, message) {
