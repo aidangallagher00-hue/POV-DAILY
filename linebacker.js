@@ -249,12 +249,13 @@
     const sleeve = new T.MeshLambertMaterial({ color: '#203731' });
     const glove = new T.MeshLambertMaterial({ color: '#ff6a13' });
     for (const side of [-1, 1]) {
-      const arm = new T.Mesh(new T.CylinderGeometry(0.16, 0.23, 1.1, 12), sleeve);
-      arm.position.set(side * 1.23, -1.5, -2.8);
+      const arm = new T.Mesh(new T.CylinderGeometry(0.09, 0.16, 1.1, 12), sleeve);
+      arm.position.set(side * 1.55, -2.05, -2.8);
       arm.rotation.z = side * -0.7;
       camera.add(arm);
-      const hand = new T.Mesh(new T.SphereGeometry(0.22, 14, 12), glove);
-      hand.position.set(side * 0.98, -1.05, -2.8);
+      const hand = new T.Mesh(new T.SphereGeometry(0.12, 14, 12), glove);
+      hand.scale.set(0.8, 1.25, 0.8);
+      hand.position.set(side * 1.2, -1.6, -2.8);
       camera.add(hand);
     }
   }
@@ -273,18 +274,22 @@
     sun.position.set(-25, 50, -10);
     scene.add(sun);
 
-    const turf = new T.MeshLambertMaterial({ color: '#347c42' });
-    const stripe = new T.MeshLambertMaterial({ color: '#3a8748' });
-    const ground = new T.Mesh(new T.PlaneGeometry(52, 150), turf);
+    const turf = runtime.makeGrass ? runtime.makeGrass() : new T.MeshLambertMaterial({ color: '#347c42' });
+    const stripe = turf.clone();
+    const ground = new T.Mesh(new T.PlaneGeometry(90, 200), turf);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, -0.08, 52);
     scene.add(ground);
+    // The grass textures arrive after the scene is built, so the mown bands are a light shade laid over them.
+    stripe.dispose();
+    const band = new T.MeshBasicMaterial({ color: '#0d2a12', transparent: true, opacity: 0.16, depthWrite: false });
     for (let z = -18; z < 120; z += 10) {
-      const band = new T.Mesh(new T.PlaneGeometry(52, 5), stripe);
-      band.rotation.x = -Math.PI / 2;
-      band.position.set(0, -0.065, z + 2.5);
-      scene.add(band);
+      const strip = new T.Mesh(new T.PlaneGeometry(52, 5), band);
+      strip.rotation.x = -Math.PI / 2;
+      strip.position.set(0, -0.06, z + 2.5);
+      scene.add(strip);
     }
+    if (runtime.setSky) runtime.setSky(scene);
     const chalk = new T.LineBasicMaterial({ color: '#e5e8d8', transparent: true, opacity: 0.62 });
     for (let z = -10; z <= 110; z += 5) {
       makeFieldLine([[-25, 0.01, z], [25, 0.01, z]], chalk);
@@ -296,13 +301,6 @@
     }
     makeFieldLine([[-25, 0.02, -18], [-25, 0.02, 120]], chalk);
     makeFieldLine([[25, 0.02, -18], [25, 0.02, 120]], chalk);
-    const stands = new T.MeshLambertMaterial({ color: '#343a42' });
-    for (const side of [-1, 1]) {
-      const stand = new T.Mesh(new T.BoxGeometry(8, 15, 145), stands);
-      stand.position.set(side * 30, 5, 48);
-      scene.add(stand);
-    }
-
     players = {
       linemen: [-2.4, -1.2, 0, 1.2, 2.4].map((x, index) => makeActor({
         jersey: '#b63e2c', pants: '#e5e2d9', helmet: '#20252b', mask: '#c4cbd0',
@@ -341,7 +339,7 @@
   }
 
   function physicalX(value) {
-    return (value - 50) * 0.18;
+    return (50 - value) * 0.18;
   }
 
   function setupSceneForPlay(play) {
@@ -384,10 +382,10 @@
     const formation = formationFor(play);
     const startX = physicalX(receiverX(formation, id));
     const route = play.routes[id];
-    if (route === 'crossLeft') return { x: -1.5, z: 4 };
-    if (route === 'crossRight') return { x: 1.5, z: 4 };
-    if (route === 'outLeft') return { x: startX - 3.8, z: 8 };
-    if (route === 'outRight') return { x: startX + 3.8, z: 8 };
+    if (route === 'crossLeft') return { x: 1.5, z: 4 };
+    if (route === 'crossRight') return { x: -1.5, z: 4 };
+    if (route === 'outLeft') return { x: startX + 3.8, z: 8 };
+    if (route === 'outRight') return { x: startX - 3.8, z: 8 };
     return { x: startX, z: -4 };
   }
 
@@ -404,17 +402,17 @@
     const rb = players.rb;
     const formation = formationFor(play);
     const runStart = new runtime.THREE.Vector3(physicalX(formation.rbX ?? 50), 0, 23.2);
-    const gapX = { left: -2.5, middle: 0, right: 2.5 }[play.target];
+    const gapX = { left: 2.5, middle: 0, right: -2.5 }[play.target];
     const handoff = ease((u - 0.2) / 0.34);
     const drive = ease((u - 0.43) / 0.57);
     const counterFake = play.action === 'counter' ? (1 - ease(u / 0.46)) * 1.2 : 0;
-    qb.g.position.x = 0.65 - (play.action === 'counter' ? counterFake : 0);
+    qb.g.position.x = 0.65 + (play.action === 'counter' ? counterFake : 0);
     qb.g.position.z = 20.5 - ease(u / 0.8) * 0.35;
     qb.g.rotation.y = Math.PI + Math.sin(u * Math.PI) * (play.target === 'left' ? -0.22 : 0.22);
     qb.armR.rotation.x = -0.25 - handoff * 1.1;
     qb.armL.rotation.x = -0.1 - handoff * 0.8;
     rb.g.position.set(
-      runStart.x + (gapX - runStart.x) * drive + counterFake * 0.6,
+      runStart.x + (gapX - runStart.x) * drive - counterFake * 0.6,
       0,
       runStart.z + (10 - runStart.z) * drive
     );
@@ -801,7 +799,19 @@
         elements.question.focus();
       }
     }
+    syncPlayers();
     runtime.renderer.render(scene, camera);
+  }
+
+  function syncPlayers() {
+    if (!players) return;
+    const line = new Set([...players.linemen, ...players.front]);
+    const stance = phase === 'watch' ? 1 - ease(watchElapsed / 0.45) : 0;
+    for (const actor of [...line, players.qb, players.rb, players.fb, players.te, ...Object.values(players.receivers)]) {
+      if (!actor.sync || !actor.g.visible) continue;
+      const crouch = line.has(actor) ? 0.35 + 0.55 * stance : 0.18;
+      actor.sync(line.has(actor) ? 0.25 + 0.6 * stance : 0.1, crouch);
+    }
   }
 
   const api = {

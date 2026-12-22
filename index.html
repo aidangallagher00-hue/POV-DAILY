@@ -49,6 +49,7 @@ main{max-width:1320px;margin:0 auto;padding:16px}
 .home-game .btn{position:relative;z-index:1}
 .home-game-actions{position:relative;z-index:1;display:flex;gap:8px;flex-wrap:wrap}
 .home-game-actions .btn.alt{color:var(--ink);border-color:var(--line)}
+#linebackerView [hidden]{display:none!important}
 body.linebacker-unpublished #tabLB,
 body.linebacker-unpublished #homePlayLB,
 body.linebacker-unpublished [data-mark="MIKE"],
@@ -762,6 +763,73 @@ function runnerPose(phase,k){
     pose[side+'ForeArm']=[0.1*x,-Math.cos(fore),Math.sin(fore)];
   }
   return pose;
+}
+/* Football version of the ballplayer model. Starts as the simple figure and swaps in the model once it loads.
+   legL/legR/armL/armR stay as plain pivots that the animation code rotates; sync() copies them onto the skeleton. */
+let footballModel=null;
+function makeFootballHuman(o){
+  const actor=makePlayer(o),simple=[...actor.g.children];
+  let human=null;
+  actor.sync=(lean=0,crouch=0)=>{
+    if(!human)return;
+    const down=a=>[0,-Math.cos(a),-Math.sin(a)];
+    const pose={yaw:0,lean};
+    for(const[side,x,leg,arm]of[['Left',1,actor.legL,actor.armL],['Right',-1,actor.legR,actor.armR]]){
+      const thigh=leg.rotation.x-crouch,shin=leg.rotation.x+crouch*0.8+Math.max(0,leg.rotation.x)*1.2;
+      pose[side+'UpLeg']=[0.14*x,-Math.cos(thigh),-Math.sin(thigh)];
+      pose[side+'Leg']=down(shin);
+      const a=arm.rotation.x-crouch*0.6;
+      pose[side+'Arm']=[0.28*x-arm.rotation.z*0.6,-Math.cos(a),-Math.sin(a)];
+      pose[side+'ForeArm']=down(a-0.5-crouch*0.3);
+      pose[side+'ForeArm'][0]=0.08*x;
+    }
+    poseHuman({human},pose);
+  };
+  if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return actor;
+  if(!footballModel)footballModel=new Promise((done,fail)=>new THREE.GLTFLoader().load('assets/players/ballplayer.glb',done,undefined,fail));
+  footballModel.then(gltf=>{
+    const g=actor.g,rig=THREE.SkeletonUtils.clone(gltf.scene),bones={},rest={};
+    const keep={position:g.position.clone(),rotation:g.rotation.clone(),scale:g.scale.clone(),parent:g.parent,visible:g.visible};
+    if(keep.parent)keep.parent.remove(g);
+    g.position.set(0,0,0);g.rotation.set(0,0,0);g.scale.set(1,1,1);
+    for(const child of simple)g.remove(child);
+    g.add(rig);
+    rig.traverse(part=>{
+      if(part.isBone)bones[part.name.replace(/_\d+$/,'')]=part;
+      if(!part.isMesh)return;
+      part.frustumCulled=false;
+      const name=part.material.name;
+      if(/Glasses|Hair/.test(name))part.visible=false;
+      if(/Outfit_(Top|Bottom)/.test(name)){part.material=part.material.clone();part.material.map=null;part.material.color.set(/Top/.test(name)?o.jersey:o.pants)}
+    });
+    g.updateWorldMatrix(true,true);
+    const height=n=>bones[n].getWorldPosition(new THREE.Vector3()).y;
+    const size=2.05/(height('HeadTop_End')-height('LeftToe_End'));
+    rig.scale.setScalar(size);g.updateWorldMatrix(true,true);
+    rig.position.y=-height('LeftToe_End')+0.012;g.updateWorldMatrix(true,true);
+    for(const name of['Hips','Spine',...LIMBS.map(l=>l[0])])rest[name]=bones[name].quaternion.clone();
+    const toeHeight=height('LeftToeBase');
+    const wear=(bone,part,offset)=>{part.position.copy(bone.getWorldPosition(new THREE.Vector3())).add(offset.multiplyScalar(size));part.scale.setScalar(size);g.add(part);g.updateWorldMatrix(true,true);bone.attach(part)};
+    const ball=(parent,material,r,scale,pos)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),material);m.scale.set(...scale);m.position.set(...pos);parent.add(m);return m};
+    const helmet=new THREE.Group(),shell=mat(o.helmet||o.jersey),cage=mat(o.mask||'#c4cbd0');
+    ball(helmet,shell,0.14,[1,1.02,1.1],[0,0,0]);
+    for(const y of[-0.045,-0.095]){const bar=new THREE.Mesh(new THREE.TorusGeometry(0.11,0.008,6,20,Math.PI),cage);bar.rotation.x=Math.PI/2;bar.position.set(0,y,0.075);helmet.add(bar)}
+    wear(bones.HeadTop_End,helmet,new THREE.Vector3(0,-0.11,0.005));
+    const pads=new THREE.Group(),cloth=mat(o.jersey);
+    ball(pads,cloth,0.13,[1.7,0.6,1],[0,0,0]);
+    for(const x of[-0.19,0.19])ball(pads,cloth,0.1,[1,0.75,1.05],[x,-0.01,0]);
+    wear(bones.Neck,pads,new THREE.Vector3(0,-0.075,-0.01));
+    if(o.num!=null){
+      const map=textTex(String(o.num),{w:128,h:110,fg:o.numCol||'#fff',font:'bold 92px Barlow Condensed, sans-serif'});
+      for(const face of[1,-1]){const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.22,0.19),new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false}));plate.rotation.y=face>0?0:Math.PI;wear(bones.Spine2,plate,new THREE.Vector3(0,0.02,face>0?0.15:-0.14))}
+    }
+    const shadow=new THREE.Mesh(new THREE.CircleGeometry(0.45,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:0.22}));shadow.rotation.x=-Math.PI/2;shadow.position.y=0.02;g.add(shadow);
+    g.position.copy(keep.position);g.rotation.copy(keep.rotation);g.scale.copy(keep.scale);
+    if(keep.parent)keep.parent.add(g);
+    human={g,rig,bones,rest,toeHeight:toeHeight*keep.scale.y,baseY:rig.position.y};
+    actor.sync();
+  }).catch(error=>console.error('Failed to load the football player model:',error));
+  return actor;
 }
 function animPlayer(p,speed,dt){
   p.phase+=speed*dt*1.9;const k=Math.min(1,speed/5),s=Math.sin(p.phase)*0.75*k;
@@ -2025,9 +2093,10 @@ function prompt(h){$('prompt').innerHTML=h}
 
 /* ================= shell ================= */
 let ACTIVE=null,CURRENT_VIEW='home',BOARD_MODE='qb';
-const MIKE_PUBLISHED=false;
+// Hidden from visitors until finished. Add ?preview=mike to the address to try it.
+const MIKE_PUBLISHED=new URLSearchParams(location.search).get('preview')==='mike';
 const MIKE=window.POV_LINEBACKER;
-MIKE.init({THREE,renderer,stage,makePlayer});
+MIKE.init({THREE,renderer,stage,makePlayer:makeFootballHuman,makeGrass:()=>{const m=makeGrassMaterial(14,40);m.displacementScale=0;return m},setSky:s=>setEquirectangularSky(s,'assets/stadium/orlando_stadium_2048.webp','#9cc4e4',90,240)});
 document.body.classList.toggle('linebacker-unpublished',!MIKE_PUBLISHED);
 function showView(view,syncHash=true){
   if(CURRENT_VIEW==='linebacker'&&view!=='linebacker')MIKE.exit();
