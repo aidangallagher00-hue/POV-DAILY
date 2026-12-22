@@ -1602,7 +1602,7 @@ function loadBaseballPlayers(){
 let zone3d,zoneLine,aimRing,aimDot,crossMark;
 const ray=new THREE.Raycaster(),zPlane=new THREE.Plane(new THREE.Vector3(0,0,1),-PZ);
 function aimFromScreen(x,y){const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2(x/r.width*2-1,-(y/r.height)*2+1),cam);const hit=new THREE.Vector3();if(!ray.ray.intersectPlane(zPlane,hit))return null;return{x:clamp(hit.x,-1.9,1.9),y:clamp(hit.y,0.3,5)}}
-function showAim(){aimRing.visible=true;aimRing.position.set(aimPt.x,aimPt.y,-0.01);const k=swing&&swing.type==='power'?0.2/0.3:1;aimRing.scale.setScalar(k)}
+function showAim(){aimRing.visible=true;aimRing.position.set(aimPt.x,aimPt.y,-0.01);const k=(swing&&swing.type==='power'?0.13:0.34)/0.3;aimRing.scale.setScalar(k)}
 function zoneVis(){if(zoneLine)zoneLine.opacity=diff==='rookie'?0.95:diff==='pro'?0.6:0.35}
 function setCam(){
   zoneVis();if(landingMarker)landingMarker.visible=false;
@@ -1797,7 +1797,7 @@ function makeBaseball(){
   return ball;
 }
 function decide(sw){if(st!=='decide')return;decideUI(false);if(!sw){swing=null;st='flight';return}swing={};st='aim';phT=0;showAim();prompt('Move the ring to where it will cross the zone, then <b>click</b>')}
-function lockAim(){if(st!=='aim')return;swing.aim={...aimPt};st='type';phT=0;prompt('<b>1</b> Contact (bigger sweet spot) · <b>2</b> Power (smaller, harder)');$('place').style.display='none';typeUI(true)}
+function lockAim(){if(st!=='aim')return;swing.aim={...aimPt};st='type';phT=0;prompt('<b>1</b> Contact (more hits) · <b>2</b> Power (more homers, more misses)');$('place').style.display='none';typeUI(true)}
 function typeUI(on){let el=$('typeBtns');if(!el){el=document.createElement('div');el.id='typeBtns';el.className='ov';el.style.cssText='left:50%;bottom:18px;transform:translateX(-50%);display:none;gap:12px;pointer-events:auto';el.innerHTML='<button class="btn hot" data-t="contact" style="font-size:28px;padding:12px 26px">1 · CONTACT</button><button class="btn" data-t="power" style="font-size:28px;padding:12px 26px;background:#c62828">2 · POWER</button>';el.onclick=e=>{const b=e.target.closest('button');if(b)pickType(b.dataset.t)};stage.appendChild(el)}el.style.display=on?'flex':'none'}
 function pickType(t){if(st!=='type')return;swing.type=t;showAim();typeUI(false);st='flight';prompt('')}
 function step(dt){
@@ -1842,11 +1842,11 @@ function resolve(fin){
     if(strike){ab.strikes++;txt='Called strike';kind='cs'}else{ab.balls++;txt='Ball';kind='ball'}
     return afterCall(txt,kind,'');
   }
-  const pw=swing.type==='power';const sweet=pw?0.2:0.3,outer=pw?0.55:0.78;const dx=swing.aim.x-fin.x,dy=swing.aim.y-fin.y,e=Math.hypot(dx,dy);
+  const pw=swing.type==='power';const sweet=pw?0.13:0.34,outer=pw?0.45:0.88;const dx=swing.aim.x-fin.x,dy=swing.aim.y-fin.y,e=Math.hypot(dx,dy);
   if(e>outer){ab.strikes++;return afterCall('Swing and a miss','whiff',`Missed by ${(e*12).toFixed(1)} in.`)}
   const contactQuality=e<=sweet?1:1-(e-sweet)/(outer-sweet)*0.85;
   const q=contactQuality*(weather.active&&weather.rain?0.9:1);
-  const EV=Math.round(pw?70+42*q:68+32*q);let LA=Math.round((pw?26:12)-dy*70);
+  const EV=Math.round(pw?66+44*q:69+32*q);let LA=Math.round((pw?27:12)-dy*(pw?95:60));
   const spray=dx*80*(hand==='R'?1:-1)+(weather.active?weather.windX*(LA>=8?0.45:0.12):0);
   const contact={EV,LA,spray:Math.round(spray),dist:null};ab.lastContact=contact;
   if(Math.abs(spray)>45){if(ab.strikes<2)ab.strikes++;return afterCall('Foul ball','foul',`${EV} mph off the bat`)}
@@ -1855,7 +1855,7 @@ function resolve(fin){
   contact.dist=dist;
   let res;
   if(LA<8)res=EV>=100&&LA>-12?'Single':'Groundout';
-  else if(LA<24)res=EV>=92?(EV>=102&&Math.abs(spray)>22?'Double':'Single'):(q>0.55?'Single':'Lineout');
+  else if(LA<24)res=EV>=92?(EV>=(pw?102:97)&&Math.abs(spray)>22?'Double':'Single'):(q>0.55?'Single':'Lineout');
   else if(LA<45)res=dist>=395&&Math.abs(spray)<44?'HOME RUN':dist>=352?'Double':'Flyout';
   else res='Popout';
   ab.res={res,...contact};ab.done=true;
